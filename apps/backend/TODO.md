@@ -1,2 +1,3 @@
-- Add web tool to fetch more info about the company
 - Login with Linkedin feature to be able to fetch current user profile info
+- Add web tool to fetch more info about the company
+- FastAPI API

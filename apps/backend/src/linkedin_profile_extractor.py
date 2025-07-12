@@ -9,7 +9,6 @@ from loguru import logger
 from playwright.async_api import Browser, BrowserContext, Page, async_playwright
 from pydantic import BaseModel
 
-# Configure logging
 logger.add("logs/manual_extractor.log", rotation="1 day", retention="7 days")
 
 
@@ -39,7 +38,7 @@ class LinkedInExtractorConfig(BaseModel):
     """Configuration for LinkedIn extractor"""
 
     download_path: str = "./downloads"
-    headless: bool = False
+    headless: bool = True
     timeout: int = 50000
     wait_after_login: int = 3000
 
@@ -663,7 +662,9 @@ async def extract_multiple_profiles(
     config = LinkedInExtractorConfig(download_path=download_path)
 
     extractor = LinkedInManualExtractor(
-        credentials=credentials, config=config, mistral_api_key=mistral_api_key
+        credentials=credentials,
+        config=config,
+        mistral_api_key=mistral_api_key,
     )
 
     return await extractor.batch_extract_profiles(profile_urls)

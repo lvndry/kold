@@ -4,7 +4,7 @@ import os
 import litellm
 from loguru import logger
 
-from linkedin_profile_extractor import LinkedInCredentials, extract_single_profile
+from src.linkedin_profile_extractor import LinkedInCredentials, extract_single_profile
 
 
 async def generate_cold_message(
@@ -136,7 +136,7 @@ Generate the cold message:
 async def main():
     """Example usage of the cold message generator"""
 
-    linkedin_url = "https://www.linkedin.com/in/nicolasschuhl/"
+    linkedin_url = "https://www.linkedin.com/in/sandra-malumba/"
     email = os.getenv("LINKEDIN_EMAIL")
     password = os.getenv("LINKEDIN_PASSWORD")
 
