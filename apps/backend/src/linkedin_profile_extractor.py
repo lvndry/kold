@@ -30,10 +30,10 @@ class ProfileData(BaseModel):
     company: str
     experience: list[dict]
     education: list[dict]
-    skills: list[dict]
+    skills: list[str]
     languages: list[str]
-    projects: list[str]
-    contact_info: str
+    projects: list[dict]
+    contact_info: dict
 
 
 class LinkedInExtractorConfig(BaseModel):
@@ -272,7 +272,7 @@ class LinkedInBrowser:
             logger.error(f"Error closing browser: {e}")
 
 
-class MistralOCRExtractor:
+class PDFExtractor:
     """
     Extracts information from PDFs using Mistral AI.
 
@@ -284,9 +284,9 @@ class MistralOCRExtractor:
     def __init__(self, api_key: str | None = None):
         self.api_key = api_key or os.getenv("MISTRAL_API_KEY")
         if not self.api_key:
-            logger.warning("No Mistral API key provided")
+            raise ValueError("You must provide a LLM API key")
 
-    async def extract_text_from_pdf(self, pdf_path: str) -> str:
+    async def extract_text_from_pdf(self, pdf_path: str) -> str | None:
         """
         Extract text content from a PDF file.
 
@@ -308,7 +308,7 @@ class MistralOCRExtractor:
 
             if not extracted_text.strip():
                 logger.warning("No text extracted from PDF")
-                return "No text could be extracted from the PDF"
+                return None
 
             logger.info(f"Extracted {len(extracted_text)} characters")
             return extracted_text.strip()
@@ -331,7 +331,7 @@ class MistralOCRExtractor:
             raw_text = await self.extract_text_from_pdf(pdf_path)
 
             prompt = f"""
-            Extract the person's name and location from this LinkedIn profile text.
+            Extract the person's information from this LinkedIn profile text.
 
             Text: {raw_text}
 
@@ -340,19 +340,41 @@ class MistralOCRExtractor:
             location: str (city, state/country)
             about: str
             company: str
-            experience: list[dict]
-            education: list[dict]
-            skills: list[dict]
+            experience: list[
+                {{
+                    "title": str,
+                    "company": str,
+                    "duration": str,
+                    "description": str,
+                }}
+            ]
+            education: list[
+                {{
+                    "school": str,
+                    "degree": str,
+                    "duration": str,
+                }}
+            ]
+            skills: list[str]
             languages: list[str]
-            projects: list[str]
-            contact_info: str
+            projects: list[
+                {{
+                    "name": str,
+                    "description": str,
+                    "duration": str,
+                }}
+            ]
+            contact_info: {{
+                "phone": str,
+                "email": str,
+            }}
 
             If not found, use "Not found".
             """
 
             try:
                 response = await litellm.acompletion(
-                    model="mistral/mistral-tiny",
+                    model="mistral/mistral-small-latest",
                     messages=[{"role": "user", "content": prompt}],
                     api_key=self.api_key,
                     response_format={
@@ -370,7 +392,7 @@ class MistralOCRExtractor:
             raise OCRExtractionError(f"Profile data extraction failed: {e}")
 
 
-class LinkedInManualExtractor:
+class LinkedInExtractor:
     """
     Main class for LinkedIn profile extraction.
 
@@ -390,7 +412,7 @@ class LinkedInManualExtractor:
         self.credentials = credentials
         self.config = config or LinkedInExtractorConfig()
         self.browser = LinkedInBrowser(credentials, self.config)
-        self.ocr_extractor = MistralOCRExtractor(mistral_api_key)
+        self.ocr_extractor = PDFExtractor(mistral_api_key)
 
     async def extract_profile(self, profile_url: str) -> ProfileData:
         """
@@ -502,10 +524,13 @@ class LinkedInManualExtractor:
         Extract user ID from LinkedIn profile URL.
 
         Args:
-            profile_url: LinkedIn profile URL (e.g., "https://www.linkedin.com/in/john-doe")
+            profile_url: LinkedIn profile URL
 
         Returns:
-            str: User ID (e.g., "john-doe")
+            str: User ID
+
+        Example:
+            "https://www.linkedin.com/in/john-doe" -> "john-doe"
         """
 
         # Extract the part after /in/
@@ -518,7 +543,7 @@ class LinkedInManualExtractor:
         return user_id
 
 
-def add_locale_to_linkedin_url(profile_url: str) -> str:
+def add_locale_to_linkedin_url(profile_url: str, locale: str = "en_US") -> str:
     """
     Add locale parameter to LinkedIn profile URL using proper URL parsing.
 
@@ -532,7 +557,7 @@ def add_locale_to_linkedin_url(profile_url: str) -> str:
     query_params = parse_qs(parsed.query)
 
     # Add locale parameter
-    query_params["locale"] = ["en_US"]
+    query_params["locale"] = [locale]
 
     # Rebuild query string
     new_query = urlencode(query_params, doseq=True)
@@ -616,7 +641,7 @@ async def extract_single_profile(
     """
     config = LinkedInExtractorConfig(download_path=download_path)
 
-    extractor = LinkedInManualExtractor(
+    extractor = LinkedInExtractor(
         credentials=credentials, config=config, mistral_api_key=mistral_api_key
     )
 
@@ -646,7 +671,7 @@ async def extract_multiple_profiles(
     credentials = LinkedInCredentials(email=email, password=password)
     config = LinkedInExtractorConfig(download_path=download_path)
 
-    extractor = LinkedInManualExtractor(
+    extractor = LinkedInExtractor(
         credentials=credentials,
         config=config,
         mistral_api_key=mistral_api_key,
@@ -669,7 +694,7 @@ if __name__ == "__main__":
             timeout=50000,
         )
 
-        extractor = LinkedInManualExtractor(
+        extractor = LinkedInExtractor(
             credentials=credentials,
             config=config,
             mistral_api_key=os.getenv("MISTRAL_API_KEY"),

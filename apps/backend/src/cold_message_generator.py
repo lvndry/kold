@@ -34,14 +34,11 @@ class JobSeekingPayload(BaseModel):
 
 
 def _prepare_profile_data(profile_data: ProfileData) -> str:
-    """Prepare profile data for cold message generation"""
-    experience = profile_data.experience
-    skills = profile_data.skills
+    """Prepare profile data for prompt"""
+    logger.debug(f"Preparing profile data: {profile_data}")
 
-    skills_summary = ""
-    if skills:
-        skill_names = [skill.get("name", "") for skill in skills[:10]]  # Top 10 skills
-        skills_summary = f"Key skills: {', '.join(skill_names)}"
+    experience = profile_data.experience
+    skills = ", ".join(profile_data.skills)
 
     # Build experience summary
     experience_summary = ""
@@ -52,14 +49,17 @@ def _prepare_profile_data(profile_data: ProfileData) -> str:
             title = exp.get("title", "")
             company = exp.get("company", "")
             duration = exp.get("duration", "")
-            experience_summary += f"- {title} at {company} ({duration})\n"
+            description = exp.get("description", "")
+            experience_summary += (
+                f"- {title} at {company} ({duration})\n{description}\n\n"
+            )
 
     return f"""
       Name: {profile_data.name}
       Current Company: {profile_data.company}
       About: {profile_data.about}
       Experience: {experience_summary}
-      Skills: {skills_summary}
+      Skills: {skills}
 """
 
 
