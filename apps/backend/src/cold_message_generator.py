@@ -1,45 +1,184 @@
 import asyncio
 import os
+from enum import Enum
+from typing import cast
 
 import litellm
 from loguru import logger
+from pydantic import BaseModel
 
-from src.linkedin_profile_extractor import LinkedInCredentials, extract_single_profile
+from src.linkedin_profile_extractor import (
+    LinkedInCredentials,
+    ProfileData,
+    extract_single_profile,
+)
+
+
+class MessageType(str, Enum):
+    HIRING = "hiring"
+    JOB_SEEKING = "job_seeking"
+
+
+class HiringPayload(BaseModel):
+    """Payload for hiring a profile"""
+
+    position_title: str
+    company_name: str
+
+
+class JobSeekingPayload(BaseModel):
+    """Payload for job seeking"""
+
+    position_title: str
+    company_name: str | None
+
+
+def _prepare_profile_data(profile_data: ProfileData) -> str:
+    """Prepare profile data for cold message generation"""
+    experience = profile_data.experience
+    skills = profile_data.skills
+
+    skills_summary = ""
+    if skills:
+        skill_names = [skill.get("name", "") for skill in skills[:10]]  # Top 10 skills
+        skills_summary = f"Key skills: {', '.join(skill_names)}"
+
+    # Build experience summary
+    experience_summary = ""
+    if experience:
+        recent_experience = experience[:6]
+        experience_summary = "Recent experience:\n"
+        for exp in recent_experience:
+            title = exp.get("title", "")
+            company = exp.get("company", "")
+            duration = exp.get("duration", "")
+            experience_summary += f"- {title} at {company} ({duration})\n"
+
+    return f"""
+      Name: {profile_data.name}
+      Current Company: {profile_data.company}
+      About: {profile_data.about}
+
+      Experience: {experience_summary}
+
+      Skills: {skills_summary}
+"""
+
+
+def _build_hiring_cold_message_prompt(
+    profile_data: ProfileData,
+    payload: HiringPayload,
+) -> tuple[str, str]:
+    """
+    Build a prompt for cold message generation based on profile data.
+
+    Args:
+        profile_data: Extracted LinkedIn profile data
+        payload: Payload for hiring a profile
+
+    Returns:
+        str: Formatted prompt for the LLM
+    """
+
+    prepared_profile_data = _prepare_profile_data(profile_data)
+
+    system_prompt = """
+    You are an expert at writing personalized cold messages to hire profiles. Create compelling, professional messages that highlight relevant experience and skills.
+    """
+
+    prompt = f"""
+Please generate a personalized cold message for a job application based on the following LinkedIn profile information:
+ {prepared_profile_data}
+
+Target Job: {payload.position_title}
+Target Company: {payload.company_name}
+
+Requirements for the cold message:
+1. Be professional and concise (150-200 words)
+2. Personalize based on the candidate's experience and skills
+3. Show enthusiasm for the specific role and company
+4. Include a clear call-to-action
+5. Mention relevant experience that aligns with the target role
+6. Use a friendly but professional tone
+
+Generate the cold message:
+"""
+
+    return system_prompt, prompt
+
+
+def _build_job_seeking_cold_message_prompt(
+    profile_data: ProfileData,
+    payload: JobSeekingPayload,
+) -> tuple[str, str]:
+    """Build a prompt for being hired cold message generation"""
+
+    prepared_profile_data = _prepare_profile_data(profile_data)
+
+    system_prompt = """
+    You are an expert at writing personalized cold messages to be hired. Create compelling, professional messages that helps the candidate to be hired by the profile.
+    """
+
+    prompt = f"""
+    Please generate a personalized cold message to be hired by this profile based on the following LinkedIn profile information:
+
+    {prepared_profile_data}
+
+    Target Job: {payload.position_title or profile_data.experience[0].get("title", "")}
+    Target Company: {payload.company_name or profile_data.company}
+
+Requirements for the cold message:
+  1. Be professional and concise (150-200 words)
+  2. Personalize based on the profile's experience and skills
+  3. Show enthusiasm for the specific role and company
+  4. Include a clear call-to-action
+  5. Mention relevant experience that aligns with the target role
+  6. Use a friendly but professional tone
+
+Generate the cold message:
+"""
+
+    return system_prompt, prompt
 
 
 async def generate_cold_message(
     linkedin_url: str,
-    email: str,
-    password: str,
-    job_title: str | None = None,
-    mistral_api_key: str | None = None,
+    credential_email: str,
+    credential_password: str,
+    payload: HiringPayload | JobSeekingPayload,
 ) -> str:
     """
     Generate a personalized cold message for job applications based on LinkedIn profile data.
 
     Args:
         linkedin_url: LinkedIn profile URL to extract data from
-        email: LinkedIn login email
-        password: LinkedIn login password
-        job_title: Target job title (optional)
-        company_name: Target company name (optional)
-        mistral_api_key: Mistral API key (optional, will use env var if not provided)
-        download_path: Path to store downloaded PDFs
+        credential_email: LinkedIn login email
+        credential_password: LinkedIn login password
+        payload: Payload for cold message generation
 
     Returns:
         str: Generated cold message
     """
     try:
-        # Extract profile data
         logger.info(f"Extracting profile data from: {linkedin_url}")
         profile_data = await extract_single_profile(
-            credentials=LinkedInCredentials(email=email, password=password),
+            credentials=LinkedInCredentials(
+                email=credential_email, password=credential_password
+            ),
             profile_url=linkedin_url,
-            mistral_api_key=mistral_api_key,
+            mistral_api_key=os.getenv("MISTRAL_API_KEY"),
         )
 
-        # Prepare prompt for cold message generation
-        prompt = _build_cold_message_prompt(profile_data, job_title)
+        if isinstance(payload, HiringPayload):
+            system_prompt, prompt = _build_hiring_cold_message_prompt(
+                profile_data, cast(HiringPayload, payload)
+            )
+        elif isinstance(payload, JobSeekingPayload):
+            system_prompt, prompt = _build_job_seeking_cold_message_prompt(
+                profile_data, cast(JobSeekingPayload, payload)
+            )
+        else:
+            raise ValueError("Invalid payload type")
 
         # TODO: add web tool so that the LLM can fetch more infomration about the company and the job
         response = await litellm.acompletion(
@@ -47,11 +186,11 @@ async def generate_cold_message(
             messages=[
                 {
                     "role": "system",
-                    "content": "You are an expert at writing personalized cold messages for job applications. Create compelling, professional messages that highlight relevant experience and skills.",
+                    "content": system_prompt,
                 },
                 {"role": "user", "content": prompt},
             ],
-            api_key=mistral_api_key or os.getenv("MISTRAL_API_KEY"),
+            api_key=os.getenv("MISTRAL_API_KEY"),
             temperature=0.7,
             max_tokens=600,
         )
@@ -66,93 +205,28 @@ async def generate_cold_message(
         raise Exception(f"Cold message generation failed: {e}")
 
 
-def _build_cold_message_prompt(
-    profile_data,
-    job_title: str | None = None,
-) -> str:
-    """
-    Build a prompt for cold message generation based on profile data.
-
-    Args:
-        profile_data: Extracted LinkedIn profile data
-        job_title: Target job title
-        company_name: Target company name
-
-    Returns:
-        str: Formatted prompt for the LLM
-    """
-    # Extract relevant information from profile
-    name = profile_data.name
-    current_company = profile_data.company
-    about = profile_data.about
-    experience = profile_data.experience
-    skills = profile_data.skills
-
-    # Build experience summary
-    experience_summary = ""
-    if experience:
-        recent_experience = experience[:6]
-        experience_summary = "Recent experience:\n"
-        for exp in recent_experience:
-            title = exp.get("title", "Unknown")
-            company = exp.get("company", "Unknown")
-            duration = exp.get("duration", "")
-            experience_summary += f"- {title} at {company} ({duration})\n"
-
-    # Build skills summary
-    skills_summary = ""
-    if skills:
-        skill_names = [skill.get("name", "") for skill in skills[:10]]  # Top 10 skills
-        skills_summary = f"Key skills: {', '.join(skill_names)}"
-
-    # Build the prompt
-    prompt = f"""
-Please generate a personalized cold message for a job application based on the following LinkedIn profile information:
-
-Name: {name}
-Current Company: {current_company}
-About: {about}
-
-{experience_summary}
-
-{skills_summary}
-
-Target Job: {job_title}
-
-Requirements for the cold message:
-1. Be professional and concise (150-200 words)
-2. Personalize based on the candidate's experience and skills
-3. Show enthusiasm for the specific role and company
-4. Include a clear call-to-action
-5. Mention relevant experience that aligns with the target role
-6. Use a friendly but professional tone
-
-Generate the cold message:
-"""
-
-    return prompt
-
-
 async def main():
     """Example usage of the cold message generator"""
 
-    linkedin_url = "https://www.linkedin.com/in/sandra-malumba/"
+    linkedin_url = "https://www.linkedin.com/in/reidhoffman/"
     email = os.getenv("LINKEDIN_EMAIL")
     password = os.getenv("LINKEDIN_PASSWORD")
 
     try:
         cold_message = await generate_cold_message(
             linkedin_url=linkedin_url,
-            email=email,
-            password=password,
-            job_title="Senior Software Engineer",
+            credential_email=email,
+            credential_password=password,
+            payload=HiringPayload(
+                position_title="Senior Software Engineer",
+                company_name="Google",
+            ),
         )
 
-        print("Generated Cold Message:")
-        print(cold_message)
+        logger.debug("cold_message", cold_message)
 
     except Exception as e:
-        print(f"Error: {e}")
+        logger.error(f"Error: {e}")
 
 
 if __name__ == "__main__":

@@ -9,6 +9,8 @@ from loguru import logger
 from playwright.async_api import Browser, BrowserContext, Page, async_playwright
 from pydantic import BaseModel
 
+from src.exceptions import LinkedInLoginError, OCRExtractionError, PDFDownloadError
+
 logger.add("logs/manual_extractor.log", rotation="1 day", retention="7 days")
 
 
@@ -41,24 +43,6 @@ class LinkedInExtractorConfig(BaseModel):
     headless: bool = True
     timeout: int = 50000
     wait_after_login: int = 3000
-
-
-class LinkedInLoginError(Exception):
-    """Exception raised when LinkedIn login fails"""
-
-    pass
-
-
-class PDFDownloadError(Exception):
-    """Exception raised when PDF download fails"""
-
-    pass
-
-
-class OCRExtractionError(Exception):
-    """Exception raised when OCR extraction fails"""
-
-    pass
 
 
 class LinkedInBrowser:
