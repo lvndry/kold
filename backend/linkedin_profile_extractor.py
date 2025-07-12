@@ -1,0 +1,701 @@
+import asyncio
+import os
+from pathlib import Path
+from urllib.parse import parse_qs, urlencode, urlparse, urlunparse
+
+import litellm
+import pdfplumber
+from loguru import logger
+from playwright.async_api import Browser, BrowserContext, Page, async_playwright
+from pydantic import BaseModel
+
+# Configure logging
+logger.add("logs/manual_extractor.log", rotation="1 day", retention="7 days")
+
+
+class LinkedInCredentials(BaseModel):
+    """LinkedIn login credentials"""
+
+    email: str
+    password: str
+
+
+class ProfileData(BaseModel):
+    """Extracted profile data"""
+
+    name: str
+    location: str
+    about: str
+    company: str
+    experience: list[dict]
+    education: list[dict]
+    skills: list[dict]
+    languages: list[str]
+    projects: list[str]
+    contact_info: str
+
+
+class LinkedInExtractorConfig(BaseModel):
+    """Configuration for LinkedIn extractor"""
+
+    download_path: str = "./downloads"
+    headless: bool = False
+    timeout: int = 50000
+    wait_after_login: int = 3000
+
+
+class LinkedInLoginError(Exception):
+    """Exception raised when LinkedIn login fails"""
+
+    pass
+
+
+class PDFDownloadError(Exception):
+    """Exception raised when PDF download fails"""
+
+    pass
+
+
+class OCRExtractionError(Exception):
+    """Exception raised when OCR extraction fails"""
+
+    pass
+
+
+class LinkedInBrowser:
+    """
+    Handles browser automation for LinkedIn operations.
+
+    This class manages a single browser instance and provides methods for:
+    - Login to LinkedIn
+    - Navigate to profiles
+    - Download PDFs
+    """
+
+    def __init__(
+        self, credentials: LinkedInCredentials, config: LinkedInExtractorConfig
+    ):
+        self.credentials = credentials
+        self.config = config
+        self.browser: Browser | None = None
+        self.context: BrowserContext | None = None
+        self.page: Page | None = None
+
+    async def start(self) -> None:
+        """Initialize and start the browser"""
+        try:
+            playwright = await async_playwright().start()
+            self.browser = await playwright.chromium.launch(
+                headless=self.config.headless,
+                slow_mo=1000,
+                args=[
+                    "--no-sandbox",
+                    "--disable-blink-features=AutomationControlled",
+                    "--disable-dev-shm-usage",
+                ],
+            )
+
+            self.context = await self.browser.new_context(
+                user_agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+                viewport={"width": 1920, "height": 1080},
+                locale="en-US",
+                java_script_enabled=True,
+            )
+
+            self.page = await self.context.new_page()
+            logger.info("Browser started successfully")
+
+        except Exception as e:
+            logger.error(f"Failed to start browser: {e}")
+            raise LinkedInLoginError(f"Browser startup failed: {e}")
+
+    async def login(self) -> bool:
+        """
+        Login to LinkedIn using provided credentials.
+
+        Returns:
+            bool: True if login successful, raises exception otherwise
+        """
+        try:
+            if not self.page:
+                await self.start()
+
+            assert self.page is not None
+
+            logger.info("Logging into LinkedIn...")
+            await self.page.goto(
+                "https://www.linkedin.com/login", timeout=self.config.timeout
+            )
+
+            # Fill login form
+            await self.page.wait_for_selector(
+                "#username", timeout=self.config.timeout, strict=False
+            )
+            await self.page.fill("#username", self.credentials.email)
+            await self.page.fill("#password", self.credentials.password)
+            await self.page.eval_on_selector(
+                "#rememberMeOptIn-checkbox", "el => el.click()"
+            )
+            await self.page.click('button[type="submit"]')
+
+            # Wait for login to complete
+            await asyncio.sleep(self.config.wait_after_login / 1000)
+
+            # Verify login success
+            current_url = self.page.url
+            if "challenge" in current_url or "checkpoint" in current_url:
+                raise LinkedInLoginError(
+                    "Login requires additional verification (2FA or captcha)"
+                )
+
+            if "feed" in current_url or "mynetwork" in current_url:
+                logger.info("Successfully logged into LinkedIn")
+                return True
+
+            raise LinkedInLoginError("Login failed - unexpected redirect")
+
+        except Exception as e:
+            logger.error(f"LinkedIn login failed: {e}")
+            raise LinkedInLoginError(f"Login failed: {e}")
+
+    def _add_locale_to_url(self, profile_url: str) -> str:
+        """
+        Add locale parameter to LinkedIn profile URL using proper URL parsing.
+
+        Args:
+            profile_url: LinkedIn profile URL
+
+        Returns:
+            str: URL with locale parameter added
+        """
+        parsed = urlparse(profile_url)
+        query_params = parse_qs(parsed.query)
+
+        # Add locale parameter
+        query_params["locale"] = ["en_US"]
+
+        # Rebuild query string
+        new_query = urlencode(query_params, doseq=True)
+
+        # Reconstruct URL
+        new_url = urlunparse(
+            (
+                parsed.scheme,
+                parsed.netloc,
+                parsed.path,
+                parsed.params,
+                new_query,
+                parsed.fragment,
+            )
+        )
+
+        return new_url
+
+    async def navigate_to_profile(self, profile_url: str) -> None:
+        """
+        Navigate to a specific LinkedIn profile.
+
+        Args:
+            profile_url: Full LinkedIn profile URL
+        """
+        try:
+            assert self.page is not None
+            await self.page.goto(profile_url, timeout=self.config.timeout)
+            logger.info("Profile loaded successfully")
+
+        except Exception as e:
+            logger.error(f"Failed to navigate to profile: {e}")
+            raise
+
+    async def click_more_button(self) -> None:
+        """
+        Click the "More actions" button to open the dropdown menu.
+        """
+        try:
+            assert self.page is not None
+
+            # Wait for and click the More actions button
+            await self.page.eval_on_selector(
+                'button[aria-label="More actions"]', "el => el.click()"
+            )
+
+            logger.info("Clicked More actions button")
+
+        except Exception as e:
+            logger.error(f"Failed to click More actions button: {e}")
+            raise PDFDownloadError(f"More actions button click failed: {e}")
+
+    async def click_save_to_pdf(self) -> None:
+        """
+        Click the "Save to PDF" div after the dropdown is open.
+        """
+        try:
+            assert self.page is not None
+
+            # Wait for and click the Save to PDF div
+            await self.page.wait_for_selector(
+                'div[aria-label="Save to PDF"]',
+                timeout=self.config.timeout,
+                state="visible",
+            )
+            await self.page.click('div[aria-label="Save to PDF"]')
+            logger.info("Clicked Save to PDF")
+
+        except Exception as e:
+            logger.error(f"Failed to click Save to PDF: {e}")
+            raise PDFDownloadError(f"Save to PDF click failed: {e}")
+
+    async def download_pdf(self, filename: str) -> str:
+        """
+        Download the current page as PDF.
+
+        Args:
+            filename: Name for the downloaded PDF file
+
+        Returns:
+            str: Path to the downloaded PDF file
+        """
+        try:
+            assert self.page is not None
+
+            # Set up download path
+            download_path = Path(self.config.download_path)
+            download_path.mkdir(exist_ok=True)
+            pdf_path = download_path / filename
+
+            # Click More button to open dropdown, then Save to PDF
+            async with self.page.expect_download() as download_info:
+                await self.click_more_button()
+                await asyncio.sleep(1)  # Wait for dropdown to open
+                await self.click_save_to_pdf()
+
+            download = await download_info.value
+            await download.save_as(pdf_path)
+
+            logger.info(f"PDF downloaded: {pdf_path}")
+            return str(pdf_path)
+
+        except Exception as e:
+            logger.error(f"PDF download failed: {e}")
+            raise PDFDownloadError(f"PDF download failed: {e}")
+
+    async def close(self) -> None:
+        """Close browser and cleanup resources"""
+        try:
+            if self.browser:
+                await self.browser.close()
+                logger.info("Browser closed")
+        except Exception as e:
+            logger.error(f"Error closing browser: {e}")
+
+
+class MistralOCRExtractor:
+    """
+    Extracts information from PDFs using Mistral AI.
+
+    This class handles:
+    - PDF text extraction using pdfplumber
+    - AI-powered analysis to extract name and location
+    """
+
+    def __init__(self, api_key: str | None = None):
+        self.api_key = api_key or os.getenv("MISTRAL_API_KEY")
+        if not self.api_key:
+            logger.warning("No Mistral API key provided")
+
+    async def extract_text_from_pdf(self, pdf_path: str) -> str:
+        """
+        Extract text content from a PDF file.
+
+        Args:
+            pdf_path: Path to the PDF file
+
+        Returns:
+            str: Extracted text content
+        """
+        try:
+            logger.info(f"Extracting text from: {pdf_path}")
+
+            extracted_text = ""
+            with pdfplumber.open(pdf_path) as pdf:
+                for page in pdf.pages:
+                    page_text = page.extract_text()
+                    if page_text:
+                        extracted_text += page_text + "\n"
+
+            if not extracted_text.strip():
+                logger.warning("No text extracted from PDF")
+                return "No text could be extracted from the PDF"
+
+            logger.info(f"Extracted {len(extracted_text)} characters")
+            return extracted_text.strip()
+
+        except Exception as e:
+            logger.error(f"Text extraction failed: {e}")
+            raise OCRExtractionError(f"Text extraction failed: {e}")
+
+    async def extract_profile_data(self, pdf_path: str) -> ProfileData:
+        """
+        Extract name and location from PDF using Mistral AI.
+
+        Args:
+            pdf_path: Path to the PDF file
+
+        Returns:
+            ProfileData: Extracted name and location
+        """
+        try:
+            raw_text = await self.extract_text_from_pdf(pdf_path)
+
+            prompt = f"""
+            Extract the person's name and location from this LinkedIn profile text.
+
+            Text: {raw_text}
+
+            Return a JSON object with the following fields:
+            name: str
+            location: str (city, state/country)
+            about: str
+            company: str
+            experience: list[dict]
+            education: list[dict]
+            skills: list[dict]
+            languages: list[str]
+            projects: list[str]
+            contact_info: str
+
+            If not found, use "Not found".
+            """
+
+            try:
+                response = await litellm.acompletion(
+                    model="mistral/mistral-tiny",
+                    messages=[{"role": "user", "content": prompt}],
+                    api_key=self.api_key,
+                    response_format={
+                        "type": "json_object",
+                    },
+                )
+
+                result_json = response.choices[0].message.content
+                return ProfileData.model_validate_json(result_json)
+            except Exception as e:
+                logger.error(f"AI extraction failed: {e}")
+                raise e
+        except Exception as e:
+            logger.error(f"Profile data extraction failed: {e}")
+            raise OCRExtractionError(f"Profile data extraction failed: {e}")
+
+
+class LinkedInManualExtractor:
+    """
+    Main class for LinkedIn profile extraction.
+
+    This class orchestrates the complete workflow:
+    1. Login to LinkedIn
+    2. Navigate to profile
+    3. Download PDF
+    4. Extract data using AI
+    """
+
+    def __init__(
+        self,
+        credentials: LinkedInCredentials,
+        config: LinkedInExtractorConfig | None = None,
+        mistral_api_key: str | None = None,
+    ):
+        self.credentials = credentials
+        self.config = config or LinkedInExtractorConfig()
+        self.browser = LinkedInBrowser(credentials, self.config)
+        self.ocr_extractor = MistralOCRExtractor(mistral_api_key)
+
+    async def extract_profile(self, profile_url: str) -> ProfileData:
+        """
+        Extract a single LinkedIn profile.
+
+        Args:
+            profile_url: LinkedIn profile URL
+            filename: Optional custom filename for PDF
+
+        Returns:
+            ProfileData: Extracted profile information
+        """
+        try:
+            prepared_url = prepare_url(profile_url)
+            logger.info(f"Starting extraction: {prepared_url}")
+
+            user_id = self._extract_user_id_from_url(prepared_url)
+            filename = f"linkedin_profile_{user_id}.pdf"
+
+            pdf_path = Path(self.config.download_path) / filename
+
+            if pdf_path.exists():
+                logger.info(f"PDF already exists: {pdf_path}")
+                # Extract data from existing PDF
+                profile_data = await self.ocr_extractor.extract_profile_data(
+                    str(pdf_path)
+                )
+                return profile_data
+
+            # Step 1: Login
+            await self.browser.login()
+
+            # Step 2: Navigate to profile
+            await self.browser.navigate_to_profile(prepared_url)
+
+            # Step 3: Download PDF
+            pdf_path_str = await self.browser.download_pdf(filename)
+
+            # Step 4: Extract data
+            profile_data = await self.ocr_extractor.extract_profile_data(pdf_path_str)
+
+            logger.info("Profile extraction completed")
+            return profile_data
+
+        except Exception as e:
+            logger.error(f"Profile extraction failed: {e}")
+            raise
+        finally:
+            await self.browser.close()
+
+    async def batch_extract_profiles(
+        self, profile_urls: list[str]
+    ) -> list[ProfileData]:
+        """
+        Extract multiple LinkedIn profiles.
+
+        Args:
+            profile_urls: List of LinkedIn profile URLs
+
+        Returns:
+            list[ProfileData]: List of extracted profile data
+        """
+        results = []
+
+        try:
+            # Login once for batch processing
+            await self.browser.login()
+
+            for i, url in enumerate(profile_urls):
+                try:
+                    logger.info(f"Processing {i + 1}/{len(profile_urls)}: {url}")
+
+                    # Check if PDF already exists
+                    user_id = self._extract_user_id_from_url(url)
+                    filename = f"linkedin_profile_{user_id}.pdf"
+                    pdf_path = Path(self.config.download_path) / filename
+
+                    if pdf_path.exists():
+                        logger.info(f"PDF already exists for {url}: {pdf_path}")
+                        # Extract data from existing PDF
+                        profile_data = await self.ocr_extractor.extract_profile_data(
+                            str(pdf_path)
+                        )
+                        results.append(profile_data)
+                        continue
+
+                    # Navigate and download
+                    await self.browser.navigate_to_profile(url)
+                    pdf_path_str = await self.browser.download_pdf(filename)
+
+                    # Extract data
+                    profile_data = await self.ocr_extractor.extract_profile_data(
+                        pdf_path_str
+                    )
+                    results.append(profile_data)
+
+                    # Be respectful with delays
+                    await asyncio.sleep(2)
+
+                except Exception as e:
+                    logger.error(f"Failed to process {url}: {e}")
+            return results
+
+        finally:
+            await self.browser.close()
+
+    def _extract_user_id_from_url(self, profile_url: str) -> str | None:
+        """
+        Extract user ID from LinkedIn profile URL.
+
+        Args:
+            profile_url: LinkedIn profile URL (e.g., "https://www.linkedin.com/in/john-doe")
+
+        Returns:
+            str: User ID (e.g., "john-doe")
+        """
+
+        # Handle URLs with or without trailing slash
+        clean_url = profile_url.rstrip("/")
+        # Extract the part after /in/
+        user_id = clean_url.split("/in/")[-1]
+        # Remove any query parameters
+        user_id = user_id.split("?")[0]
+        return user_id
+
+
+def add_locale_to_linkedin_url(profile_url: str) -> str:
+    """
+    Add locale parameter to LinkedIn profile URL using proper URL parsing.
+
+    Args:
+        profile_url: LinkedIn profile URL
+
+    Returns:
+        str: URL with locale parameter added
+    """
+    parsed = urlparse(profile_url)
+    query_params = parse_qs(parsed.query)
+
+    # Add locale parameter
+    query_params["locale"] = ["en_US"]
+
+    # Rebuild query string
+    new_query = urlencode(query_params, doseq=True)
+
+    # Reconstruct URL
+    new_url = urlunparse(
+        (
+            parsed.scheme,
+            parsed.netloc,
+            parsed.path,
+            parsed.params,
+            new_query,
+            parsed.fragment,
+        )
+    )
+
+    return new_url
+
+
+def prepare_url(profile_url: str) -> str:
+    """
+    Prepare LinkedIn profile URL for extraction by adding necessary parameters.
+
+    Args:
+        profile_url: LinkedIn profile URL
+
+    Returns:
+        str: Prepared URL with locale parameter
+
+    Raises:
+        ValueError: If URL is not a valid LinkedIn profile URL
+    """
+    # Validate URL format and prepend https:// if missing
+    if not profile_url.startswith(("https://")):
+        profile_url = f"https://{profile_url}"
+        logger.info(f"Prepended https:// to URL: {profile_url}")
+    elif profile_url.startswith("http://"):
+        profile_url = profile_url.replace("http://", "https://", 1)
+        logger.info(f"Upgraded http:// to https://: {profile_url}")
+
+    if "linkedin.com" not in profile_url:
+        raise ValueError("URL must be a LinkedIn URL")
+
+    if "/in/" not in profile_url:
+        raise ValueError("URL must be a LinkedIn profile URL (contain /in/)")
+
+    # Check if there's a username after /in/
+    parts = profile_url.split("/in/")
+    if len(parts) != 2 or not parts[1].strip():
+        raise ValueError("URL must include a username after /in/")
+
+    # Basic URL structure validation
+    try:
+        parsed = urlparse(profile_url)
+        if not parsed.scheme or not parsed.netloc or not parsed.path:
+            raise ValueError("Invalid URL structure")
+    except Exception as e:
+        raise ValueError(f"Invalid URL format: {e}")
+
+    return add_locale_to_linkedin_url(profile_url)
+
+
+# Convenience functions
+async def extract_single_profile(
+    credentials: LinkedInCredentials,
+    profile_url: str,
+    download_path: str = "./downloads",
+    mistral_api_key: str | None = None,
+) -> ProfileData:
+    """
+    Extract a single LinkedIn profile (convenience function).
+
+    Args:
+        credentials: LinkedIn credentials
+        profile_url: Profile URL to extract
+        download_path: Directory to save PDFs
+        mistral_api_key: Mistral AI API key
+
+    Returns:
+        ProfileData: Extracted profile information
+    """
+    config = LinkedInExtractorConfig(download_path=download_path)
+
+    extractor = LinkedInManualExtractor(
+        credentials=credentials, config=config, mistral_api_key=mistral_api_key
+    )
+
+    return await extractor.extract_profile(profile_url)
+
+
+async def extract_multiple_profiles(
+    email: str,
+    password: str,
+    profile_urls: list[str],
+    download_path: str = "./downloads",
+    mistral_api_key: str | None = None,
+) -> list[ProfileData]:
+    """
+    Extract multiple LinkedIn profiles (convenience function).
+
+    Args:
+        email: LinkedIn email
+        password: LinkedIn password
+        profile_urls: List of profile URLs
+        download_path: Directory to save PDFs
+        mistral_api_key: Mistral AI API key
+
+    Returns:
+        list[ProfileData]: List of extracted profile data
+    """
+    credentials = LinkedInCredentials(email=email, password=password)
+    config = LinkedInExtractorConfig(download_path=download_path)
+
+    extractor = LinkedInManualExtractor(
+        credentials=credentials, config=config, mistral_api_key=mistral_api_key
+    )
+
+    return await extractor.batch_extract_profiles(profile_urls)
+
+
+# Example usage
+if __name__ == "__main__":
+
+    async def main():
+        email = os.getenv("LINKEDIN_EMAIL")
+        password = os.getenv("LINKEDIN_PASSWORD")
+        credentials = LinkedInCredentials(email=email, password=password)
+
+        config = LinkedInExtractorConfig(
+            download_path="./downloads",
+            headless=True,
+            timeout=50000,
+        )
+
+        extractor = LinkedInManualExtractor(
+            credentials=credentials,
+            config=config,
+            mistral_api_key=os.getenv("MISTRAL_API_KEY"),
+        )
+
+        try:
+            profile_url = "https://www.linkedin.com/in/mathias-frachon/"
+            profile_data = await extractor.extract_profile(profile_url)
+
+            logger.info(f"profile_data: {profile_data}")
+
+        except Exception as e:
+            logger.error(f"Extraction failed: {e}")
+
+    asyncio.run(main())
