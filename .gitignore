@@ -5,10 +5,11 @@ build/
 dist/
 wheels/
 *.egg-info
-
-# Virtual environments
+.mypy_cache/
 .venv
 .env
+
 downloads/
 logs/
 *.log
+.DS_Store

@@ -369,7 +369,7 @@ class PDFExtractor:
                 "email": str,
             }}
 
-            If not found, use "Not found".
+            If not found leave the field empty.
             """
 
             try:

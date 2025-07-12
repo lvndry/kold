@@ -17,6 +17,7 @@ from src.linkedin_profile_extractor import (
 class MessageType(str, Enum):
     HIRING = "hiring"
     JOB_SEEKING = "job_seeking"
+    COLD_INTRODUCTION = "cold_introduction"
 
 
 class HiringPayload(BaseModel):
@@ -24,6 +25,12 @@ class HiringPayload(BaseModel):
 
     position_title: str
     company_name: str
+
+
+class ColdIntroductionPayload(BaseModel):
+    """Payload for cold introduction"""
+
+    pass
 
 
 class JobSeekingPayload(BaseModel):
@@ -35,16 +42,13 @@ class JobSeekingPayload(BaseModel):
 
 def _prepare_profile_data(profile_data: ProfileData) -> str:
     """Prepare profile data for prompt"""
-    logger.debug(f"Preparing profile data: {profile_data}")
-
     experience = profile_data.experience
     skills = ", ".join(profile_data.skills)
 
-    # Build experience summary
     experience_summary = ""
     if experience:
         recent_experience = experience[:6]
-        experience_summary = "Recent experience:\n"
+        experience_summary = ""
         for exp in recent_experience:
             title = exp.get("title", "")
             company = exp.get("company", "")
@@ -55,11 +59,11 @@ def _prepare_profile_data(profile_data: ProfileData) -> str:
             )
 
     return f"""
-      Name: {profile_data.name}
-      Current Company: {profile_data.company}
-      About: {profile_data.about}
-      Experience: {experience_summary}
-      Skills: {skills}
+Name: {profile_data.name}
+Current Company: {profile_data.company}
+About: {profile_data.about}
+Experience: {experience_summary}
+Skills: {skills}
 """
 
 
@@ -67,26 +71,15 @@ def _build_hiring_cold_message_prompt(
     profile_data: ProfileData,
     payload: HiringPayload,
 ) -> tuple[str, str]:
-    """
-    Build a prompt for cold message generation based on profile data.
-
-    Args:
-        profile_data: Extracted LinkedIn profile data
-        payload: Payload for hiring a profile
-
-    Returns:
-        str: Formatted prompt for the LLM
-    """
-
     prepared_profile_data = _prepare_profile_data(profile_data)
 
     system_prompt = """
-    You are an expert at writing personalized cold messages to hire profiles. Create compelling, professional messages that highlight relevant experience and skills.
+You are an expert at writing personalized cold messages to hire profiles via LinkedIn. Create compelling, professional messages that highlight relevant experience and skills.
     """
 
     prompt = f"""
 Please generate a personalized cold message for a job application based on the following LinkedIn profile information:
- {prepared_profile_data}
+{prepared_profile_data}
 
 Target Job: {payload.position_title}
 Target Company: {payload.company_name}
@@ -109,21 +102,19 @@ def _build_job_seeking_cold_message_prompt(
     profile_data: ProfileData,
     payload: JobSeekingPayload,
 ) -> tuple[str, str]:
-    """Build a prompt for being hired cold message generation"""
-
     prepared_profile_data = _prepare_profile_data(profile_data)
 
     system_prompt = """
-    You are an expert at writing personalized cold messages to be hired. Create compelling, professional messages that helps the candidate to be hired by the profile.
+    You are an expert at writing personalized cold messages to be hired via LinkedIn. Create compelling, professional messages that helps me being hired by the profile given in context at the target job and company.
     """
 
     prompt = f"""
-    Please generate a personalized cold message to be hired by this profile based on the following LinkedIn profile information:
+Please generate a personalized cold message to be hired by this profile based on the following LinkedIn profile information:
 
-    {prepared_profile_data}
+{prepared_profile_data}
 
-    Target Job: {payload.position_title or profile_data.experience[0].get("title", "")}
-    Target Company: {payload.company_name or profile_data.company}
+Target Job: {payload.position_title or profile_data.experience[0].get("title", "")}
+Target Company: {payload.company_name or profile_data.company}
 
 Requirements for the cold message:
   1. Be professional and concise (150-200 words)
@@ -139,24 +130,33 @@ Generate the cold message:
     return system_prompt, prompt
 
 
+def _build_cold_introduction_prompt(
+    profile_data: ProfileData,
+    payload: ColdIntroductionPayload,
+) -> tuple[str, str]:
+    prepared_profile_data = _prepare_profile_data(profile_data)
+
+    system_prompt = """
+    You are an expert at writing personalized cold messages to introduce myself to a profile via LinkedIn. Create compelling, professional messages that helps me being introduced to the profile given in context.
+    """
+
+    prompt = f"""
+Please generate a personalized cold message to introduce myself to the following profile:
+
+{prepared_profile_data}
+
+Generate the cold message:
+"""
+
+    return system_prompt, prompt
+
+
 async def generate_cold_message(
     linkedin_url: str,
     credential_email: str,
     credential_password: str,
-    payload: HiringPayload | JobSeekingPayload,
+    payload: HiringPayload | JobSeekingPayload | ColdIntroductionPayload,
 ) -> str:
-    """
-    Generate a personalized cold message for job applications based on LinkedIn profile data.
-
-    Args:
-        linkedin_url: LinkedIn profile URL to extract data from
-        credential_email: LinkedIn login email
-        credential_password: LinkedIn login password
-        payload: Payload for cold message generation
-
-    Returns:
-        str: Generated cold message
-    """
     try:
         logger.info(f"Extracting profile data from: {linkedin_url}")
         profile_data = await extract_single_profile(
@@ -174,6 +174,10 @@ async def generate_cold_message(
         elif isinstance(payload, JobSeekingPayload):
             system_prompt, prompt = _build_job_seeking_cold_message_prompt(
                 profile_data, cast(JobSeekingPayload, payload)
+            )
+        elif isinstance(payload, ColdIntroductionPayload):
+            system_prompt, prompt = _build_cold_introduction_prompt(
+                profile_data, cast(ColdIntroductionPayload, payload)
             )
         else:
             raise ValueError("Invalid payload type")
