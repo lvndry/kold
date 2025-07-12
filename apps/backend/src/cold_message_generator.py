@@ -58,9 +58,7 @@ def _prepare_profile_data(profile_data: ProfileData) -> str:
       Name: {profile_data.name}
       Current Company: {profile_data.company}
       About: {profile_data.about}
-
       Experience: {experience_summary}
-
       Skills: {skills_summary}
 """
 

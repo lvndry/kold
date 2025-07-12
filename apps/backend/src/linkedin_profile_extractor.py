@@ -508,12 +508,13 @@ class LinkedInManualExtractor:
             str: User ID (e.g., "john-doe")
         """
 
-        # Handle URLs with or without trailing slash
-        clean_url = profile_url.rstrip("/")
         # Extract the part after /in/
-        user_id = clean_url.split("/in/")[-1]
+        user_id = profile_url.split("/in/")[-1]
         # Remove any query parameters
         user_id = user_id.split("?")[0]
+        # Handle URLs with or without trailing slash
+        user_id = user_id.rstrip("/")
+
         return user_id
 
 
