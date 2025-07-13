@@ -6,7 +6,7 @@ COPY . .
 
 RUN pip install --upgrade pip \
     && pip install uv \
-    && uv pip install . \
+    && uv pip install . --system \
     && playwright install
 
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
