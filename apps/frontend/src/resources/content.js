@@ -1,11 +1,6 @@
 
 const social = [
   {
-    name: "GitHub",
-    icon: "github",
-    link: "https://github.com/lvndry/kold",
-  },
-  {
     name: "Email",
     icon: "email",
     link: `mailto:lvndry@proton.me`,
@@ -34,8 +29,8 @@ const home = {
 const about = {
   path: "/about",
   label: "About",
-  title: "Get started",
-  description: ``,
+  title: "Why Kold Exists",
+  description: `The story behind Kold and how cold messaging changed everything`,
   tableOfContent: {
     display: true,
     subItems: false,
@@ -47,57 +42,68 @@ const about = {
     display: true,
     link: "https://cal.com",
   },
-  intro: {
+    intro: {
     display: true,
-    title: "Introduction",
+    title: "The Market Reality",
     description: (
       <>
-        Selene is a Jakarta-based design engineer with a passion for transforming complex challenges
-        into simple, elegant design solutions. Her work spans digital interfaces, interactive
-        experiences, and the convergence of design and technology.
+        The job market has fundamentally changed. Applying to hundreds of job postings often results in single-digit response rates.
+        Meanwhile, studies show you're 10x more likely to get hired when you have a referral. The problem? Most people don't know
+        the right people. The solution? Start building relationships through cold messaging.
       </>
     ),
   },
-  work: {
-    display: true, // set to false to hide this section
-    title: "Work Experience",
+    work: {
+    display: true,
+    title: "Who Needs Cold Messaging?",
     experiences: [
       {
-        company: "FLY",
-        timeframe: "2022 - Present",
-        role: "Senior Design Engineer",
+        company: "Job Seekers",
+        timeframe: "Stand out from the crowd",
+        role: "10x Higher Success Rate",
         achievements: [
           <>
-            Redesigned the UI/UX for the FLY platform, resulting in a 20% increase in user
-            engagement and 30% faster load times.
+            Referred candidates are 10x more likely to get hired than those who apply through job boards.
           </>,
           <>
-            Spearheaded the integration of AI tools into design workflows, enabling designers to
-            iterate 50% faster.
+            Over 70% of jobs are filled through networking, not public postings.
+          </>,
+          <>
+            Cold messaging is the first step to building the relationships that lead to referrals.
           </>,
         ],
-        images: [
-          // optional: leave the array empty if you don't want to display images
-          {
-            src: "/images/projects/project-01/cover-01.jpg",
-            alt: "Once UI Project",
-            width: 16,
-            height: 9,
-          },
-        ],
+        images: [],
       },
       {
-        company: "Creativ3",
-        timeframe: "2018 - 2022",
-        role: "Lead Designer",
+        company: "Recruiters",
+        timeframe: "Cut through the noise",
+        role: "85% Higher Response Rate",
         achievements: [
           <>
-            Developed a design system that unified the brand across multiple platforms, improving
-            design consistency by 40%.
+            Generic outreach gets 3-5% response rates, while personalized messages get 85%+.
           </>,
           <>
-            Led a cross-functional team to launch a new product line, contributing to a 15% increase
-            in overall company revenue.
+            Top candidates get approached daily - your message needs to be exceptional.
+          </>,
+          <>
+            Access tone-adaptive, role-specific messaging that aligns with your brand.
+          </>,
+        ],
+        images: [],
+      },
+      {
+        company: "Founders",
+        timeframe: "Make every message count",
+        role: "3x Better ROI",
+        achievements: [
+          <>
+            You only get one chance to impress potential clients, partners, or investors.
+          </>,
+          <>
+            Personalized business outreach gets 60% higher response rates than generic pitches.
+          </>,
+          <>
+            Cold messaging delivers 3x better return on networking investment.
           </>,
         ],
         images: [],
@@ -105,54 +111,41 @@ const about = {
     ],
   },
   studies: {
-    display: true, // set to false to hide this section
-    title: "Studies",
+    display: true,
+    title: "The Solution for Each Audience",
     institutions: [
       {
-        name: "University of Jakarta",
-        description: <>Studied software engineering.</>,
+        name: "For Job Seekers",
+        description: <>AI analyzes hiring managers' profiles to create messages that highlight relevant experience and mutual connections.</>,
       },
       {
-        name: "Build the Future",
-        description: <>Studied online marketing and personal branding.</>,
+        name: "For Recruiters",
+        description: <>Generate personalized outreach that references candidates' specific achievements and career goals.</>,
+      },
+      {
+        name: "For Founders",
+        description: <>Create compelling business proposals that demonstrate understanding of the recipient's challenges and opportunities.</>,
       },
     ],
   },
   technical: {
-    display: true, // set to false to hide this section
-    title: "Technical skills",
+    display: true,
+    title: "How Kold Helps",
     skills: [
       {
-        title: "Figma",
-        description: <>Able to prototype in Figma with Once UI with unnatural speed.</>,
-        // optional: leave the array empty if you don't want to display images
-        images: [
-          {
-            src: "/images/projects/project-01/cover-02.jpg",
-            alt: "Project image",
-            width: 16,
-            height: 9,
-          },
-          {
-            src: "/images/projects/project-01/cover-03.jpg",
-            alt: "Project image",
-            width: 16,
-            height: 9,
-          },
-        ],
+        title: "Profile Analysis",
+        description: <>Our AI analyzes LinkedIn profiles to understand the recipient's background, interests, and recent activity.</>,
+        images: [],
       },
       {
-        title: "Next.js",
-        description: <>Building next gen apps with Next.js + Once UI + Supabase.</>,
-        // optional: leave the array empty if you don't want to display images
-        images: [
-          {
-            src: "/images/projects/project-01/cover-04.jpg",
-            alt: "Project image",
-            width: 16,
-            height: 9,
-          },
-        ],
+        title: "Personalized Messages",
+        description: <>Generate unique, compelling messages that reference specific details from the recipient's profile and experience.</>,
+        images: [],
+      },
+      {
+        title: "Proven Templates",
+        description: <>Built on successful cold messaging strategies that have helped thousands of people build meaningful professional relationships.</>,
+        images: [],
       },
     ],
   },

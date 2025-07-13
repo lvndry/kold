@@ -1,8 +1,8 @@
 import TableOfContents from "@/components/about/TableOfContents";
+import UserPersonas from "@/components/about/UserPersonas";
 import styles from "@/components/about/about.module.scss";
 import { about, baseURL, social } from "@/resources";
 import {
-  Avatar,
   Button,
   Column,
   Flex,
@@ -12,7 +12,6 @@ import {
   Media,
   Meta,
   Schema,
-  Tag,
   Text
 } from "@once-ui-system/core";
 import React from "react";
@@ -78,33 +77,6 @@ export default function About() {
         </Column>
       )}
       <Flex fillWidth mobileDirection="column" horizontal="center">
-        {about.avatar.display && (
-          <Column
-            className={styles.avatar}
-            position="sticky"
-            minWidth="160"
-            paddingX="l"
-            paddingBottom="xl"
-            gap="m"
-            flex={3}
-            horizontal="center"
-          >
-            <Avatar src={""} size="xl" />
-            <Flex gap="8" vertical="center">
-              <Icon onBackground="accent-weak" name="globe" />
-              {""}
-            </Flex>
-            {[].length > 0 && (
-              <Flex wrap gap="8">
-                {[].map((language, index) => (
-                  <Tag key={language} size="l">
-                    {language}
-                  </Tag>
-                ))}
-              </Flex>
-            )}
-          </Column>
-        )}
         <Column className={styles.blockAlign} flex={9} maxWidth={40}>
           <Column
             id={about.intro.title}
@@ -128,10 +100,10 @@ export default function About() {
                 marginBottom="m"
                 vertical="center"
               >
-                <Icon paddingLeft="12" name="calendar" onBackground="brand-weak" />
-                <Flex paddingX="8">Schedule a call</Flex>
+                <Icon paddingLeft="12" name="message" onBackground="brand-weak" />
+                <Flex paddingX="8">Try Kold Now</Flex>
                 <IconButton
-                  href={about.calendar.link}
+                  href="/generate"
                   data-border="rounded"
                   variant="secondary"
                   icon="chevronRight"
@@ -139,14 +111,14 @@ export default function About() {
               </Flex>
             )}
             <Heading className={styles.textAlign} variant="display-strong-xl">
-              {""}
+              {"Cold Messaging Made Easy"}
             </Heading>
             <Text
               className={styles.textAlign}
               variant="display-default-xs"
               onBackground="neutral-weak"
             >
-              {""}
+              {"Build relationships that lead to opportunities"}
             </Text>
             {social.length > 0 && (
               <Flex className={styles.blockAlign} paddingTop="20" paddingBottom="8" gap="8" wrap horizontal="center" fitWidth data-border="rounded">
@@ -184,6 +156,8 @@ export default function About() {
               {about.intro.description}
             </Column>
           )}
+
+          <UserPersonas />
 
           {about.work.display && (
             <>
