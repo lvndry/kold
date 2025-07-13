@@ -9,10 +9,12 @@ import {
   Input,
   RevealFx,
   Schema,
+  Spinner,
   Tag,
   Text
 } from "@once-ui-system/core";
 import { useState } from "react";
+import Markdown from "react-markdown";
 
 type MessageType = "hiring" | "be_hired" | "cold_introduction";
 
@@ -23,7 +25,7 @@ export default function GeneratePage({ }: GeneratePageProps) {
   const [selectedType, setSelectedType] = useState<MessageType | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
+  const [generatedMessage, setGeneratedMessage] = useState<string | null>(null);
 
   function handleSubmit() {
     if (!profileUrl.trim()) {
@@ -38,7 +40,7 @@ export default function GeneratePage({ }: GeneratePageProps) {
 
     setIsLoading(true);
     setError(null);
-    setSuccess(null);
+    setGeneratedMessage(null);
 
     fetch("/api/kold/message", {
       method: "POST",
@@ -57,9 +59,7 @@ export default function GeneratePage({ }: GeneratePageProps) {
         return response.json();
       })
       .then((data) => {
-        setSuccess("Message generated successfully!");
-        setProfileUrl("");
-        setSelectedType(null);
+        setGeneratedMessage(data.cold_message || "Message generated successfully!");
       })
       .catch((err) => {
         setError("Failed to generate message. Please try again.");
@@ -170,11 +170,47 @@ export default function GeneratePage({ }: GeneratePageProps) {
               {isLoading ? "Generating..." : "Generate Message"}
             </Button>
 
-            {/* Success Message */}
-            {success && (
-              <Text variant="body-default-m" onBackground="success-medium" align="center">
-                {success}
-              </Text>
+            {/* Loading Animation */}
+            {isLoading && (
+              <RevealFx translateY="8" delay={0.1} fillWidth horizontal="center">
+                <Column gap="m" fillWidth horizontal="center" paddingY="xl">
+                  <Spinner size="l" />
+                  <Text variant="body-default-m" onBackground="neutral-medium" align="center">
+                    Generating your personalized message...
+                  </Text>
+                </Column>
+              </RevealFx>
+            )}
+
+            {/* Generated Message Display */}
+            {generatedMessage && (
+              <RevealFx translateY="8" delay={0.2} fillWidth horizontal="center">
+                <Column
+                  gap="m"
+                  fillWidth
+                  padding="l"
+                  background="surface"
+                  border="neutral-alpha-weak"
+                  radius="m"
+                >
+                  <Text variant="heading-strong-m" onBackground="neutral-strong">
+                    Your Generated Message
+                  </Text>
+                  <Markdown>
+                    {generatedMessage}
+                  </Markdown>
+                  <Button
+                    size="m"
+                    variant="secondary"
+                    onClick={() => {
+                      navigator.clipboard.writeText(generatedMessage);
+                    }}
+                    style={{ alignSelf: "flex-start" }}
+                  >
+                    Copy to Clipboard
+                  </Button>
+                </Column>
+              </RevealFx>
             )}
           </Column>
         </RevealFx>
