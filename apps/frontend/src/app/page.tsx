@@ -158,7 +158,7 @@ export default function Home() {
               </Flex>
               <Text variant="heading-strong-m">Profile Analysis</Text>
               <Text variant="body-default-m" onBackground="neutral-weak">
-                Our AI analyzes LinkedIn profiles to understand the recipient's background, interests, and recent activity.
+                Our AI analyzes LinkedIn profiles to understand the recipient&apos;s background, interests, and recent activity.
               </Text>
             </Column>
             <Column flex={1} padding="l" background="neutral-alpha-weak" radius="m" border="neutral-alpha-medium" gap="m">
@@ -174,7 +174,7 @@ export default function Home() {
               </Flex>
               <Text variant="heading-strong-m">Personalized Messages</Text>
               <Text variant="body-default-m" onBackground="neutral-weak">
-                Generate unique, compelling messages that reference specific details from the recipient's profile and experience.
+                Generate unique, compelling messages that reference specific details from the recipient&apos;s profile and experience.
               </Text>
             </Column>
             <Column flex={1} padding="l" background="neutral-alpha-weak" radius="m" border="neutral-alpha-medium" gap="m">

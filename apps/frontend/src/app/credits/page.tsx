@@ -58,7 +58,7 @@ export default function Credits() {
                 Once UI
               </Text>
               <Text variant="body-default-m" onBackground="neutral-weak">
-                A customizable design system that provides the foundation for Kold's beautiful and consistent user interface.
+                A customizable design system that provides the foundation for Kold&apos;s beautiful and consistent user interface.
               </Text>
             </Column>
           </Flex>

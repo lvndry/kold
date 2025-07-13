@@ -152,6 +152,7 @@ export default function GeneratePage({ }: GeneratePageProps) {
               <Flex gap="m" wrap>
                 {messageTypes.map((messageType) => (
                   <Tag
+                    key={messageType.type}
                     variant={selectedType === messageType.type ? "brand" : "neutral"}
                     onClick={() => !messageType.disabled && setSelectedType(messageType.type)}
                     style={{

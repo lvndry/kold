@@ -44,8 +44,8 @@ const about = {
     title: "The Market Reality",
     description: (
       <>
-        The job market has fundamentally changed.Applying to hundreds of job postings often results in single- digit response rates.
-        Meanwhile, studies show you're 10x more likely to get hired when you have a referral. The problem? Most people don't know
+        The job market has fundamentally changed. Applying to hundreds of job postings often results in single- digit response rates.
+        Meanwhile, studies show you&apos;re 10x more likely to get hired when you have a referral. The problem? Most people don&apos;t know
         the right people.The solution? Start building relationships through cold messaging.
       </>
     ),
@@ -113,15 +113,15 @@ const about = {
     institutions: [
       {
         name: "For Job Seekers",
-        description: <>AI analyzes hiring managers' profiles to create messages that highlight relevant experience and mutual connections.</>,
+        description: <>AI analyzes hiring managers&apos; profiles to create messages that highlight relevant experience and mutual connections.</>,
       },
       {
         name: "For Recruiters",
-        description: <>Generate personalized outreach that references candidates' specific achievements and career goals.</>,
+        description: <>Generate personalized outreach that references candidates&apos; specific achievements and career goals.</>,
       },
       {
         name: "For Founders",
-        description: <>Create compelling business proposals that demonstrate understanding of the recipient's challenges and opportunities.</>,
+        description: <>Create compelling business proposals that demonstrate understanding of the recipient&apos;s challenges and opportunities.</>,
       },
     ],
   },
@@ -131,12 +131,12 @@ const about = {
     skills: [
       {
         title: "Profile Analysis",
-        description: <>Our AI analyzes LinkedIn profiles to understand the recipient's background, interests, and recent activity.</>,
+        description: <>Our AI analyzes LinkedIn profiles to understand the recipient&apos;s background, interests, and recent activity.</>,
         images: [],
       },
       {
         title: "Personalized Messages",
-        description: <>Generate unique, compelling messages that reference specific details from the recipient's profile and experience.</>,
+        description: <>Generate unique, compelling messages that reference specific details from the recipient&apos;s profile and experience.</>,
         images: [],
       },
       {
