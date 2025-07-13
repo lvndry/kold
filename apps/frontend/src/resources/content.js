@@ -3,22 +3,12 @@ const social = [
   {
     name: "GitHub",
     icon: "github",
-    link: "https://github.com/once-ui-system/nextjs-starter",
-  },
-  {
-    name: "LinkedIn",
-    icon: "linkedin",
-    link: "https://www.linkedin.com/company/once-ui/",
-  },
-  {
-    name: "Threads",
-    icon: "threads",
-    link: "https://www.threads.com/@once_ui",
+    link: "https://github.com/lvndry/kold",
   },
   {
     name: "Email",
     icon: "email",
-    link: `mailto:example@gmail.com`,
+    link: `mailto:lvndry@proton.me`,
   },
 ];
 

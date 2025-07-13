@@ -1,5 +1,6 @@
 "use client";
 
+import LoadingSteps from "@/components/LoadingSteps";
 import { baseURL, generate } from "@/resources";
 import {
   Button,
@@ -9,7 +10,6 @@ import {
   Input,
   RevealFx,
   Schema,
-  Spinner,
   Tag,
   Text
 } from "@once-ui-system/core";
@@ -173,12 +173,36 @@ export default function GeneratePage({ }: GeneratePageProps) {
             {/* Loading Animation */}
             {isLoading && (
               <RevealFx translateY="8" delay={0.1} fillWidth horizontal="center">
-                <Column gap="m" fillWidth horizontal="center" paddingY="xl">
-                  <Spinner size="l" />
-                  <Text variant="body-default-m" onBackground="neutral-medium" align="center">
-                    Generating your personalized message...
-                  </Text>
-                </Column>
+                <LoadingSteps
+                  steps={[
+                    {
+                      id: "analyzing",
+                      text: "Analyzing LinkedIn profile...",
+                      icon: "🔍"
+                    },
+                    {
+                      id: "researching",
+                      text: "Researching background and experience...",
+                      icon: "📚"
+                    },
+                    {
+                      id: "crafting",
+                      text: "Crafting personalized message...",
+                      icon: "✍️"
+                    },
+                    {
+                      id: "polishing",
+                      text: "Polishing and optimizing...",
+                      icon: "✨"
+                    },
+                    {
+                      id: "finalizing",
+                      text: "Finalizing your message...",
+                      icon: "🎯"
+                    }
+                  ]}
+                  interval={1800}
+                />
               </RevealFx>
             )}
 
