@@ -1,8 +1,8 @@
 "use client";
 
+import { formatDate } from '@/utils/formatDate';
 import { Column, Flex, Heading, Media, SmartLink, Tag, Text } from '@once-ui-system/core';
 import styles from './Posts.module.scss';
-import { formatDate } from '@/utils/formatDate';
 
 interface PostProps {
     post: any;
@@ -55,7 +55,7 @@ export default function Post({ post, thumbnail, direction }: PostProps) {
                         onBackground="neutral-weak">
                         {formatDate(post.metadata.publishedAt, false)}
                     </Text>
-                    { post.metadata.tag &&
+                    {post.metadata.tag &&
                         <Tag
                             className="mt-12"
                             label={post.metadata.tag}

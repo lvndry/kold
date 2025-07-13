@@ -7,6 +7,8 @@ const routes = {
   "/": true,
   "/about": true,
   "/credits": true,
+  "/blog": false,
+  "/work": false,
   "/generate": true,
 };
 

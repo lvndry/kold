@@ -1,10 +1,25 @@
 "use client";
 
 import { BorderStyle, ChartMode, ChartVariant, DataThemeProvider, IconProvider, NeutralColor, ScalingSize, Schemes, SolidStyle, SolidType, SurfaceStyle, ThemeProvider, ToastProvider, TransitionStyle } from "@once-ui-system/core";
-import { style, dataStyle } from "../resources";
+import { useEffect } from "react";
+import { dataStyle, style } from "../resources";
 import { iconLibrary } from "../resources/icons";
 
-export function Providers({ children }: { children: React.ReactNode }) {
+export function Providers({ children }: { children: React.ReactNode; }) {
+  useEffect(() => {
+    fetch("/api/kold/ping")
+      .then((response) => {
+        if (!response.ok) {
+          console.warn("API health check failed");
+        } else {
+          console.log("API is up and running");
+        }
+      })
+      .catch((err) => {
+        console.warn("API health check failed:", err);
+      });
+  }, []);
+
   return (
     <ThemeProvider
       brand={style.brand as Schemes}
@@ -29,7 +44,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
           fontSize: dataStyle.tick.fontSize,
           line: dataStyle.tick.line
         }}
-        >
+      >
         <ToastProvider>
           <IconProvider icons={iconLibrary}>
             {children}

@@ -3,7 +3,7 @@ import { about, baseURL, blog } from "@/resources";
 import { formatDate } from "@/utils/formatDate";
 import { getPosts } from "@/utils/utils";
 import { AvatarGroup, Button, Column, Heading, HeadingNav, Icon, Meta, Row, Schema, Text } from "@once-ui-system/core";
-import { Metadata } from 'next';
+import { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 export async function generateStaticParams(): Promise<{ slug: string; }[]> {
