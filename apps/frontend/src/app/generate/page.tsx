@@ -23,7 +23,7 @@ interface GeneratePageProps { }
 
 export default function GeneratePage({ }: GeneratePageProps) {
   const [profileUrl, setProfileUrl] = useState("");
-  const [selectedType, setSelectedType] = useState<MessageType | null>(null);
+  const [selectedType, setSelectedType] = useState<MessageType>("cold_introduction");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [generatedMessage, setGeneratedMessage] = useState<string | null>(null);
