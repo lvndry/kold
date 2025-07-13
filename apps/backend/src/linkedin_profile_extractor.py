@@ -40,7 +40,7 @@ class LinkedInExtractorConfig(BaseModel):
     """Configuration for LinkedIn extractor"""
 
     download_path: str = "./downloads"
-    headless: bool = True
+    headless: bool = False
     timeout: int = 50000
     wait_after_login: int = 3000
 
@@ -690,7 +690,7 @@ if __name__ == "__main__":
 
         config = LinkedInExtractorConfig(
             download_path="./downloads",
-            headless=True,
+            headless=False,
             timeout=50000,
         )
 
