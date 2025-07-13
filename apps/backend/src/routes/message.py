@@ -1,6 +1,7 @@
 import os
 
 from fastapi import APIRouter, HTTPException
+from loguru import logger
 from pydantic import BaseModel
 
 from ..cold_message_generator import (
@@ -33,6 +34,7 @@ async def get_cold_message(payload: ColdMessageRequest):
 
     if payload.type == MessageType.HIRING:
         if not payload.company_name or not payload.job_title:
+            logger.error("Company name or job title is required for hiring message")
             raise HTTPException(status_code=400, detail="Company name is required")
 
         generation_payload = HiringPayload(
@@ -41,6 +43,7 @@ async def get_cold_message(payload: ColdMessageRequest):
         )
     elif payload.type == MessageType.JOB_SEEKING:
         if not payload.job_title:
+            logger.error("Job title is required for job seeking message")
             raise HTTPException(status_code=400, detail="Job title is required")
 
         generation_payload = JobSeekingPayload(

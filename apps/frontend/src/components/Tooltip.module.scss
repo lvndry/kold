@@ -1,0 +1,112 @@
+.tooltipContainer {
+  position: relative;
+  display: inline-block;
+}
+
+.tooltip {
+  position: absolute;
+  z-index: 1000;
+  background: linear-gradient(135deg, rgb(14, 116, 144) 0%, rgb(21, 94, 117) 100%);
+  color: white;
+  padding: 10px 16px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow:
+    0 10px 25px rgba(14, 116, 144, 0.3),
+    0 4px 10px rgba(0, 0, 0, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  border: none;
+  opacity: 0;
+  transform: scale(0.9) translateY(5px);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  pointer-events: none;
+  backdrop-filter: blur(10px);
+  letter-spacing: 0.025em;
+
+  &.top {
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%) scale(0.95);
+  }
+
+  &.bottom {
+    top: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%) scale(0.95);
+  }
+
+  &.left {
+    right: calc(100% + 8px);
+    top: 50%;
+    transform: translateY(-50%) scale(0.95);
+  }
+
+  &.right {
+    left: calc(100% + 8px);
+    top: 50%;
+    transform: translateY(-50%) scale(0.95);
+  }
+
+  .arrow {
+    position: absolute;
+    width: 0;
+    height: 0;
+    border: 8px solid transparent;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
+  }
+
+  &.top .arrow {
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    border-top-color: rgb(21, 94, 117);
+    border-bottom: none;
+  }
+
+  &.bottom .arrow {
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    border-bottom-color: rgb(21, 94, 117);
+    border-top: none;
+  }
+
+  &.left .arrow {
+    left: 100%;
+    top: 50%;
+    transform: translateY(-50%);
+    border-left-color: rgb(21, 94, 117);
+    border-right: none;
+  }
+
+  &.right .arrow {
+    right: 100%;
+    top: 50%;
+    transform: translateY(-50%);
+    border-right-color: rgb(21, 94, 117);
+    border-left: none;
+  }
+}
+
+.tooltipContainer:hover .tooltip {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+
+  &.top {
+    transform: translateX(-50%) scale(1) translateY(0);
+  }
+
+  &.bottom {
+    transform: translateX(-50%) scale(1) translateY(0);
+  }
+
+  &.left {
+    transform: translateY(-50%) scale(1) translateY(0);
+  }
+
+  &.right {
+    transform: translateY(-50%) scale(1) translateY(0);
+  }
+}

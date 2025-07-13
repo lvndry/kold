@@ -1,7 +1,7 @@
 import { env } from '@/utils/env';
 import { NextRequest, NextResponse } from 'next/server';
 
-type MessageType = "hiring" | "be_hired" | "cold_introduction";
+type MessageType = "hiring" | "job_seeking" | "cold_introduction";
 
 interface MessageRequest {
   profile_url: string;
@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Validate the message type
-    const validTypes: MessageType[] = ["hiring", "be_hired", "cold_introduction"];
+    const validTypes: MessageType[] = ["hiring", "job_seeking", "cold_introduction"];
     if (!validTypes.includes(body.type)) {
       return NextResponse.json(
         { error: 'Invalid message type' },

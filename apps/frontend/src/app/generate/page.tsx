@@ -15,8 +15,9 @@ import {
 } from "@once-ui-system/core";
 import { useState } from "react";
 import Markdown from "react-markdown";
+import { Tooltip } from "../../components";
 
-type MessageType = "hiring" | "be_hired" | "cold_introduction";
+type MessageType = "hiring" | "job_seeking" | "cold_introduction";
 
 interface GeneratePageProps { }
 
@@ -75,22 +76,26 @@ export default function GeneratePage({ }: GeneratePageProps) {
     }
   }
 
-  const messageTypes: { type: MessageType; label: string; description: string; }[] = [
-    {
-      type: "hiring",
-      label: "Hiring",
-      description: "Looking to hire someone"
-    },
-    {
-      type: "be_hired",
-      label: "Be Hired",
-      description: "Looking for job opportunities"
-    },
+  const messageTypes: { type: MessageType; label: string; description: string; disabled?: boolean; }[] = [
     {
       type: "cold_introduction",
       label: "Cold Introduction",
-      description: "Making a professional connection"
-    }
+      description: "Introducing yourself to someone new"
+    },
+    {
+      type: "hiring",
+      label: "Hiring",
+      // description: "Looking to hire someone",
+      description: "Coming soon",
+      disabled: true
+    },
+    {
+      type: "job_seeking",
+      label: "Be Hired",
+      // description: "Looking for job opportunities",
+      description: "Coming soon",
+      disabled: true
+    },
   ];
 
   return (
@@ -147,13 +152,37 @@ export default function GeneratePage({ }: GeneratePageProps) {
               <Flex gap="m" wrap>
                 {messageTypes.map((messageType) => (
                   <Tag
-                    key={messageType.type}
                     variant={selectedType === messageType.type ? "brand" : "neutral"}
-                    onClick={() => setSelectedType(messageType.type)}
-                    style={{ cursor: "pointer" }}
-                    title={messageType.description}
+                    onClick={() => !messageType.disabled && setSelectedType(messageType.type)}
+                    style={{
+                      cursor: messageType.disabled ? "not-allowed" : "pointer",
+                      opacity: messageType.disabled ? 0.5 : 1
+                    }}
                   >
-                    {messageType.label}
+                    <Text variant="body-default-s" onBackground="neutral-weak" marginRight="xs">
+                      {messageType.label}
+                    </Text>
+                    <Tooltip content={messageType.description}>
+                      <Text
+                        variant="body-default-s"
+                        onBackground="neutral-weak"
+                        style={{
+                          cursor: "help",
+                          userSelect: "none",
+                          width: "16px",
+                          height: "16px",
+                          borderRadius: "50%",
+                          border: "1px dotted",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          fontSize: "12px",
+                          lineHeight: "1"
+                        }}
+                      >
+                        ?
+                      </Text>
+                    </Tooltip>
                   </Tag>
                 ))}
               </Flex>

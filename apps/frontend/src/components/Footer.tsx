@@ -1,5 +1,5 @@
 import { social } from "@/resources";
-import { Flex, IconButton, SmartLink, Text } from "@once-ui-system/core";
+import { Column, Flex, IconButton, SmartLink, Text } from "@once-ui-system/core";
 import styles from "./Footer.module.scss";
 
 export const Footer = () => {
@@ -22,14 +22,24 @@ export const Footer = () => {
         horizontal="space-between"
         vertical="center"
       >
-        <Text variant="body-default-s" onBackground="neutral-strong">
-          <Text onBackground="neutral-weak">© {currentYear} /</Text>
-          <Text onBackground="neutral-weak">
-            {/* Usage of this template requires attribution. Please don't remove the link to Once UI. */}
-            Built with ❤️ by{" "} <SmartLink href="https://www.github.com/lvndry">lvndry</SmartLink>
+        <Column>
+          <Text variant="body-default-s" onBackground="neutral-strong">
+            <Text onBackground="neutral-weak">© {currentYear} /</Text>
+            <Text onBackground="neutral-weak">
+              Built with ❤️ by{" "} <SmartLink href="https://www.github.com/lvndry">lvndry</SmartLink>
+            </Text>
           </Text>
-        </Text>
+
+        </Column>
+
         <Flex gap="16">
+          <IconButton
+            href="mailto:lvndry@proton.me?subject=Kold Feedback"
+            icon="message"
+            tooltip="Give Feedback"
+            size="s"
+            variant="ghost"
+          />
           {social.map(
             (item) =>
               item.link && (
@@ -43,6 +53,9 @@ export const Footer = () => {
                 />
               ),
           )}
+          <Text onBackground="neutral-weak">
+            <SmartLink href="/credits">Credits</SmartLink>
+          </Text>
         </Flex>
       </Flex>
       <Flex height="80" show="s"></Flex>

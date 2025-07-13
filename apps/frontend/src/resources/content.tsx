@@ -1,11 +1,8 @@
-
-const social = [
-  {
-    name: "Email",
-    icon: "email",
-    link: `mailto:lvndry@proton.me`,
-  },
-];
+const social: {
+  name: string;
+  icon: string;
+  link: string;
+}[] = [];
 
 const home = {
   path: "/",
@@ -16,7 +13,7 @@ const home = {
   headline: <>Cold messaging on Linkedin made easy</>,
   featured: {
     display: true,
-    title: <>Recent project: <strong className="ml-4">Once UI</strong></>,
+    title: <>Recent project: <strong className="ml-4">Once UI</strong></ >,
     href: "/work/building-once-ui-a-customizable-design-system",
   },
   subline: (
@@ -42,18 +39,18 @@ const about = {
     display: true,
     link: "https://cal.com",
   },
-    intro: {
+  intro: {
     display: true,
     title: "The Market Reality",
     description: (
       <>
-        The job market has fundamentally changed. Applying to hundreds of job postings often results in single-digit response rates.
+        The job market has fundamentally changed.Applying to hundreds of job postings often results in single- digit response rates.
         Meanwhile, studies show you're 10x more likely to get hired when you have a referral. The problem? Most people don't know
-        the right people. The solution? Start building relationships through cold messaging.
+        the right people.The solution? Start building relationships through cold messaging.
       </>
     ),
   },
-    work: {
+  work: {
     display: true,
     title: "Who Needs Cold Messaging?",
     experiences: [
@@ -66,7 +63,7 @@ const about = {
             Referred candidates are 10x more likely to get hired than those who apply through job boards.
           </>,
           <>
-            Over 70% of jobs are filled through networking, not public postings.
+            Over 70 % of jobs are filled through networking, not public postings.
           </>,
           <>
             Cold messaging is the first step to building the relationships that lead to referrals.
@@ -80,13 +77,13 @@ const about = {
         role: "85% Higher Response Rate",
         achievements: [
           <>
-            Generic outreach gets 3-5% response rates, while personalized messages get 85%+.
+            Generic outreach gets 3 - 5 % response rates, while personalized messages get 85% +.
           </>,
           <>
             Top candidates get approached daily - your message needs to be exceptional.
           </>,
           <>
-            Access tone-adaptive, role-specific messaging that aligns with your brand.
+            Access tone - adaptive, role - specific messaging that aligns with your brand.
           </>,
         ],
         images: [],
@@ -100,7 +97,7 @@ const about = {
             You only get one chance to impress potential clients, partners, or investors.
           </>,
           <>
-            Personalized business outreach gets 60% higher response rates than generic pitches.
+            Personalized business outreach gets 60 % higher response rates than generic pitches.
           </>,
           <>
             Cold messaging delivers 3x better return on networking investment.
@@ -169,56 +166,6 @@ const work = {
   // All projects will be listed on the /home and /work routes
 };
 
-const gallery = {
-  path: "/gallery",
-  label: "Gallery",
-  title: `Photo gallery – Kold`,
-  description: `A photo collection by Kold`,
-  // Images by https://lorant.one
-  // These are placeholder images, replace with your own
-  images: [
-    {
-      src: "/images/gallery/horizontal-1.jpg",
-      alt: "image",
-      orientation: "horizontal",
-    },
-    {
-      src: "/images/gallery/horizontal-2.jpg",
-      alt: "image",
-      orientation: "horizontal",
-    },
-    {
-      src: "/images/gallery/horizontal-3.jpg",
-      alt: "image",
-      orientation: "horizontal",
-    },
-    {
-      src: "/images/gallery/horizontal-4.jpg",
-      alt: "image",
-      orientation: "horizontal",
-    },
-    {
-      src: "/images/gallery/vertical-1.jpg",
-      alt: "image",
-      orientation: "vertical",
-    },
-    {
-      src: "/images/gallery/vertical-2.jpg",
-      alt: "image",
-      orientation: "vertical",
-    },
-    {
-      src: "/images/gallery/vertical-3.jpg",
-      alt: "image",
-      orientation: "vertical",
-    },
-    {
-      src: "/images/gallery/vertical-4.jpg",
-      alt: "image",
-      orientation: "vertical",
-    },
-  ],
-};
 
 const generate = {
   path: "/generate",
@@ -227,5 +174,5 @@ const generate = {
   description: "Generate personalized cold messages for LinkedIn profiles",
 };
 
-export { about, blog, gallery, generate, home, social, work };
+export { about, blog, generate, home, social, work };
 

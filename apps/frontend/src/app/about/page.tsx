@@ -1,9 +1,8 @@
 import TableOfContents from "@/components/about/TableOfContents";
 import UserPersonas from "@/components/about/UserPersonas";
 import styles from "@/components/about/about.module.scss";
-import { about, baseURL, social } from "@/resources";
+import { about, baseURL } from "@/resources";
 import {
-  Button,
   Column,
   Flex,
   Heading,
@@ -14,7 +13,6 @@ import {
   Schema,
   Text
 } from "@once-ui-system/core";
-import React from "react";
 
 export async function generateMetadata() {
   return Meta.generate({
@@ -49,6 +47,7 @@ export default function About() {
       items: about.technical.skills.map((skill) => skill.title),
     },
   ];
+
   return (
     <Column maxWidth="m">
       <Schema
@@ -70,6 +69,7 @@ export default function About() {
           style={{ top: "50%", transform: "translateY(-50%)" }}
           position="fixed"
           paddingLeft="24"
+          paddingTop="24"
           gap="32"
           hide="s"
         >
@@ -120,35 +120,6 @@ export default function About() {
             >
               {"Build relationships that lead to opportunities"}
             </Text>
-            {social.length > 0 && (
-              <Flex className={styles.blockAlign} paddingTop="20" paddingBottom="8" gap="8" wrap horizontal="center" fitWidth data-border="rounded">
-                {social.map(
-                  (item) =>
-                    item.link && (
-                      <React.Fragment key={item.name}>
-                        <Button
-                          className="s-flex-hide"
-                          key={item.name}
-                          href={item.link}
-                          prefixIcon={item.icon}
-                          label={item.name}
-                          size="s"
-                          weight="default"
-                          variant="secondary"
-                        />
-                        <IconButton
-                          className="s-flex-show"
-                          size="l"
-                          key={`${item.name}-icon`}
-                          href={item.link}
-                          icon={item.icon}
-                          variant="secondary"
-                        />
-                      </React.Fragment>
-                    ),
-                )}
-              </Flex>
-            )}
           </Column>
 
           {about.intro.display && (
@@ -160,7 +131,7 @@ export default function About() {
           <UserPersonas />
 
           {about.work.display && (
-            <>
+            <Column paddingTop="24">
               <Heading as="h2" id={about.work.title} variant="display-strong-s" marginBottom="m">
                 {about.work.title}
               </Heading>
@@ -218,7 +189,7 @@ export default function About() {
                   </Column>
                 ))}
               </Column>
-            </>
+            </Column>
           )}
 
           {about.studies.display && (
@@ -247,7 +218,7 @@ export default function About() {
                 as="h2"
                 id={about.technical.title}
                 variant="display-strong-s"
-                marginBottom="40"
+                marginBottom="m"
               >
                 {about.technical.title}
               </Heading>

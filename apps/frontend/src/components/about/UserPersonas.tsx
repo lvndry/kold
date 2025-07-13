@@ -91,8 +91,8 @@ function UserPersonas() {
   const activePersona = userPersonas.find(persona => persona.id === activeTab);
 
   return (
-    <Column fillWidth gap="l" marginBottom="xl">
-      <Heading as="h2" variant="display-strong-s" marginBottom="m">
+    <Column fillWidth gap="l">
+      <Heading as="h2" variant="display-strong-s">
         Who Uses Kold?
       </Heading>
 
