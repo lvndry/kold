@@ -56,9 +56,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(data);
 
   } catch (error) {
+    const errorMessage = (error as { detail: string; }).detail;
     console.error('Error processing message request:', error);
     return NextResponse.json(
-      { error: 'Internal server error' },
+      { error: errorMessage },
       { status: 500 }
     );
   }
