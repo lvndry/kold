@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: kold-backend
+    name: kold
     env: docker
     dockerfilePath: ./Dockerfile
     plan: starter
