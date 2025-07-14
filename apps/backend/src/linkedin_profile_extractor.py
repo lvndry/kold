@@ -103,7 +103,7 @@ class LinkedInExtractorConfig(BaseModel):
     """Configuration for LinkedIn extractor"""
 
     download_path: str = "./downloads"
-    headless: bool = False
+    headless: bool = True
     timeout: int = 50000
     wait_after_login: int = 3000
 
@@ -219,39 +219,6 @@ class LinkedInBrowser:
             logger.error(f"LinkedIn login failed: {e}")
             raise LinkedInLoginError(f"Login failed: {e}")
 
-    def _add_locale_to_url(self, profile_url: str) -> str:
-        """
-        Add locale parameter to LinkedIn profile URL using proper URL parsing.
-
-        Args:
-            profile_url: LinkedIn profile URL
-
-        Returns:
-            str: URL with locale parameter added
-        """
-        parsed = urlparse(profile_url)
-        query_params = parse_qs(parsed.query)
-
-        # Add locale parameter
-        query_params["locale"] = ["en_US"]
-
-        # Rebuild query string
-        new_query = urlencode(query_params, doseq=True)
-
-        # Reconstruct URL
-        new_url = urlunparse(
-            (
-                parsed.scheme,
-                parsed.netloc,
-                parsed.path,
-                parsed.params,
-                new_query,
-                parsed.fragment,
-            )
-        )
-
-        return new_url
-
     async def navigate_to_profile(self, profile_url: str) -> None:
         """
         Navigate to a specific LinkedIn profile.
@@ -265,8 +232,10 @@ class LinkedInBrowser:
 
             assert self.page is not None
 
+            logger.info(f"Navigating to profile: {profile_url}")
             await self.page.goto(profile_url, timeout=self.config.timeout)
             if "login" in self.page.url or "checkpoint" in self.page.url:
+                logger.error("Login requires additional verification (2FA or captcha)")
                 raise LinkedInLoginError(
                     "Login requires additional verification (2FA or captcha)"
                 )
@@ -282,6 +251,7 @@ class LinkedInBrowser:
         Click the "More actions" button to open the dropdown menu.
         """
         try:
+            logger.info("Clicking More actions button")
             assert self.page is not None
 
             # Wait for and click the More actions button
@@ -299,6 +269,7 @@ class LinkedInBrowser:
         """
         Click the "Save to PDF" div after the dropdown is open.
         """
+        logger.info("Clicking Save to PDF")
         try:
             assert self.page is not None
 
@@ -326,6 +297,7 @@ class LinkedInBrowser:
             str: Path to the downloaded PDF file
         """
         try:
+            logger.info("Downloading PDF")
             assert self.page is not None
 
             # Set up download path
