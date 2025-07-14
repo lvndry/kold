@@ -147,6 +147,7 @@ class LinkedInBrowser:
                 locale="en-US",
                 java_script_enabled=True,
                 ignore_https_errors=True,
+                accept_downloads=True,
                 storage_state={
                     "cookies": [
                         {
