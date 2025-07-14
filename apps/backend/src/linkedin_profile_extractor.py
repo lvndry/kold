@@ -251,8 +251,10 @@ class LinkedInBrowser:
         Click the "More actions" button to open the dropdown menu.
         """
         try:
-            logger.info("Clicking More actions button")
             assert self.page is not None
+
+            logger.info(f"Page URL: {self.page.url}")
+            logger.info("Clicking More actions button")
 
             # Wait for and click the More actions button
             await self.page.eval_on_selector(
