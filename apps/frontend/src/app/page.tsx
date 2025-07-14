@@ -16,7 +16,6 @@ export default function Home() {
         author={{
           name: "Kold",
           url: `${baseURL}${about.path}`,
-          image: `${baseURL}/images/avatar.jpg`,
         }}
       />
 

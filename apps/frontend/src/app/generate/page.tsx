@@ -49,7 +49,7 @@ export default function GeneratePage({ }: GeneratePageProps) {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        profile_url: profileUrl.trim(),
+        profile_url: profileUrl.trim().toLowerCase(),
         type: selectedType,
       }),
     })
