@@ -1,5 +1,6 @@
 import asyncio
 import os
+import random
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlparse, urlunparse
 
@@ -12,6 +13,68 @@ from pydantic import BaseModel
 from src.exceptions import LinkedInLoginError, OCRExtractionError, PDFDownloadError
 
 logger.add("logs/manual_extractor.log", rotation="1 day", retention="7 days")
+
+# Comprehensive list of user agents for different browsers and operating systems
+USER_AGENTS = [
+    # Chrome on Windows
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36",
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/118.0.0.0 Safari/537.36",
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/117.0.0.0 Safari/537.36",
+    # Chrome on macOS
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36",
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_14_6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/118.0.0.0 Safari/537.36",
+    # Chrome on Linux
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36",
+    "Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:120.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+    # Firefox on Windows
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:120.0) Gecko/20100101 Firefox/120.0",
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:119.0) Gecko/20100101 Firefox/119.0",
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:118.0) Gecko/20100101 Firefox/118.0",
+    # Firefox on macOS
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:120.0) Gecko/20100101 Firefox/120.0",
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:119.0) Gecko/20100101 Firefox/119.0",
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.14; rv:120.0) Gecko/20100101 Firefox/120.0",
+    # Firefox on Linux
+    "Mozilla/5.0 (X11; Linux x86_64; rv:120.0) Gecko/20100101 Firefox/120.0",
+    "Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:120.0) Gecko/20100101 Firefox/120.0",
+    "Mozilla/5.0 (X11; Fedora; Linux x86_64; rv:120.0) Gecko/20100101 Firefox/120.0",
+    # Safari on macOS
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Safari/605.1.15",
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15",
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.6 Safari/605.1.15",
+    # Safari on iOS
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Mobile/15E148 Safari/604.1",
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
+    "Mozilla/5.0 (iPad; CPU OS 17_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Mobile/15E148 Safari/604.1",
+    # Edge on Windows
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36 Edg/120.0.0.0",
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36 Edg/119.0.0.0",
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/118.0.0.0 Safari/537.36 Edg/118.0.0.0",
+    # Edge on macOS
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36 Edg/120.0.0.0",
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36 Edg/119.0.0.0",
+    # Chrome on Android
+    "Mozilla/5.0 (Linux; Android 14; SM-G991B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
+    "Mozilla/5.0 (Linux; Android 13; SM-G998B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
+    "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
+    # Samsung Internet
+    "Mozilla/5.0 (Linux; Android 14; SM-G991B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/23.0 Chrome/115.0.0.0 Mobile Safari/537.36",
+    "Mozilla/5.0 (Linux; Android 13; SM-G998B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/22.0 Chrome/111.0.0.0 Mobile Safari/537.36",
+]
+
+
+def get_random_user_agent() -> str:
+    """
+    Get a random user agent from the predefined list.
+
+    Returns:
+        str: A randomly selected user agent string
+    """
+    return random.choice(USER_AGENTS)
 
 
 class LinkedInCredentials(BaseModel):
@@ -40,7 +103,7 @@ class LinkedInExtractorConfig(BaseModel):
     """Configuration for LinkedIn extractor"""
 
     download_path: str = "./downloads"
-    headless: bool = True
+    headless: bool = False
     timeout: int = 50000
     wait_after_login: int = 3000
 
@@ -72,17 +135,32 @@ class LinkedInBrowser:
                 headless=self.config.headless,
                 slow_mo=1000,
                 args=[
-                    "--no-sandbox",
-                    "--disable-blink-features=AutomationControlled",
-                    "--disable-dev-shm-usage",
+                    # "--no-sandbox",
+                    # "--disable-blink-features=AutomationControlled",
+                    # "--disable-dev-shm-usage",
                 ],
             )
 
             self.context = await self.browser.new_context(
-                user_agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+                user_agent=get_random_user_agent(),
                 viewport={"width": 1920, "height": 1080},
                 locale="en-US",
                 java_script_enabled=True,
+                ignore_https_errors=True,
+                storage_state={
+                    "cookies": [
+                        {
+                            "name": "li_at",
+                            "value": "AQEDASHyfSgEDvhsAAABmAd8ScwAAAGYK4jNzE4AQXvt_n_h-ZzgeSjj-z7hPbzfxaZNbpkT1Ep0R7p69WAYy2_GhoyF9MTEBRMV-5DDtSy4V3cH-UANNdZhwe1jfOuTLq86pD4niZB-V-KvgdWrIQNe",
+                            "domain": ".linkedin.com",
+                            "path": "/",
+                            "httpOnly": True,
+                            "secure": True,
+                            "sameSite": "None",
+                        }
+                    ],
+                    "origins": [],
+                },
             )
 
             self.page = await self.context.new_page()
@@ -182,8 +260,17 @@ class LinkedInBrowser:
             profile_url: Full LinkedIn profile URL
         """
         try:
+            if not self.page:
+                await self.start()
+
             assert self.page is not None
+
             await self.page.goto(profile_url, timeout=self.config.timeout)
+            if "login" in self.page.url or "checkpoint" in self.page.url:
+                raise LinkedInLoginError(
+                    "Login requires additional verification (2FA or captcha)"
+                )
+
             logger.info("Profile loaded successfully")
 
         except Exception as e:
@@ -443,7 +530,7 @@ class LinkedInExtractor:
                 return profile_data
 
             # Step 1: Login
-            await self.browser.login()
+            # await self.browser.login()
 
             # Step 2: Navigate to profile
             await self.browser.navigate_to_profile(prepared_url)
@@ -688,11 +775,7 @@ if __name__ == "__main__":
         password = os.getenv("LINKEDIN_PASSWORD")
         credentials = LinkedInCredentials(email=email, password=password)
 
-        config = LinkedInExtractorConfig(
-            download_path="./downloads",
-            headless=True,
-            timeout=50000,
-        )
+        config = LinkedInExtractorConfig()
 
         extractor = LinkedInExtractor(
             credentials=credentials,
