@@ -135,9 +135,9 @@ class LinkedInBrowser:
                 headless=self.config.headless,
                 slow_mo=1000,
                 args=[
-                    # "--no-sandbox",
-                    # "--disable-blink-features=AutomationControlled",
-                    # "--disable-dev-shm-usage",
+                    "--no-sandbox",
+                    "--disable-blink-features=AutomationControlled",
+                    "--disable-dev-shm-usage",
                 ],
             )
 
