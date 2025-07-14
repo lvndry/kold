@@ -284,7 +284,6 @@ class LinkedInBrowser:
             )
             await self.page.click('div[aria-label="Save to PDF"]')
             logger.info("Clicked Save to PDF")
-
         except Exception as e:
             logger.error(f"Failed to click Save to PDF: {e}")
             raise PDFDownloadError(f"Save to PDF click failed: {e}")
@@ -309,7 +308,7 @@ class LinkedInBrowser:
             pdf_path = download_path / filename
 
             # Click More button to open dropdown, then Save to PDF
-            async with self.page.expect_download() as download_info:
+            async with self.page.expect_download(0) as download_info:
                 await self.click_more_button()
                 await asyncio.sleep(1)  # Wait for dropdown to open
                 await self.click_save_to_pdf()
