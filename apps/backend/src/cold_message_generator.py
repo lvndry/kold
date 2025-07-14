@@ -40,6 +40,18 @@ class JobSeekingPayload(BaseModel):
     company_name: str | None
 
 
+COLD_MESSAGE_BASIC_REQUIREMENTS = """
+Requirements for the cold message:
+
+- Be professional and concise (150-200 words)
+- Personalize based on the candidate's experience and skills
+- Include a clear call-to-action
+- Use a friendly but professional tone
+
+Return only the cold message, no other text, no subject.
+"""
+
+
 def _prepare_profile_data(profile_data: ProfileData) -> str:
     """Prepare profile data for prompt"""
     experience = profile_data.experience
@@ -84,13 +96,10 @@ Please generate a personalized cold message for a job application based on the f
 Target Job: {payload.position_title}
 Target Company: {payload.company_name}
 
-Requirements for the cold message:
-1. Be professional and concise (150-200 words)
-2. Personalize based on the candidate's experience and skills
-3. Show enthusiasm for the specific role and company
-4. Include a clear call-to-action
-5. Mention relevant experience that aligns with the target role
-6. Use a friendly but professional tone
+{COLD_MESSAGE_BASIC_REQUIREMENTS}
+- Show enthusiasm for the specific role and company
+- Mention relevant experience that aligns with the target role
+
 
 Generate the cold message:
 """
@@ -116,13 +125,9 @@ Please generate a personalized cold message to be hired by this profile based on
 Target Job: {payload.position_title or profile_data.experience[0].get("title", "")}
 Target Company: {payload.company_name or profile_data.company}
 
-Requirements for the cold message:
-  1. Be professional and concise (150-200 words)
-  2. Personalize based on the profile's experience and skills
-  3. Show enthusiasm for the specific role and company
-  4. Include a clear call-to-action
-  5. Mention relevant experience that aligns with the target role
-  6. Use a friendly but professional tone
+{COLD_MESSAGE_BASIC_REQUIREMENTS}
+- Show enthusiasm for the specific role and company
+- Mention relevant experience that aligns with the target role
 
 Generate the cold message:
 """
@@ -144,6 +149,8 @@ def _build_cold_introduction_prompt(
 Please generate a personalized cold message to introduce myself to the following profile:
 
 {prepared_profile_data}
+
+{COLD_MESSAGE_BASIC_REQUIREMENTS}
 
 Generate the cold message:
 """

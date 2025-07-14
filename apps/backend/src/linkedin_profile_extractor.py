@@ -103,7 +103,7 @@ class LinkedInExtractorConfig(BaseModel):
     """Configuration for LinkedIn extractor"""
 
     download_path: str = "./downloads"
-    headless: bool = True
+    headless: bool = False
     timeout: int = 50000
     wait_after_login: int = 3000
 
@@ -148,20 +148,6 @@ class LinkedInBrowser:
                 java_script_enabled=True,
                 ignore_https_errors=True,
                 accept_downloads=True,
-                storage_state={
-                    "cookies": [
-                        {
-                            "name": "li_at",
-                            "value": "AQEDASHyfSgEDvhsAAABmAd8ScwAAAGYK4jNzE4AQXvt_n_h-ZzgeSjj-z7hPbzfxaZNbpkT1Ep0R7p69WAYy2_GhoyF9MTEBRMV-5DDtSy4V3cH-UANNdZhwe1jfOuTLq86pD4niZB-V-KvgdWrIQNe",
-                            "domain": ".linkedin.com",
-                            "path": "/",
-                            "httpOnly": True,
-                            "secure": True,
-                            "sameSite": "None",
-                        }
-                    ],
-                    "origins": [],
-                },
             )
 
             self.page = await self.context.new_page()
@@ -195,9 +181,14 @@ class LinkedInBrowser:
             )
             await self.page.fill("#username", self.credentials.email)
             await self.page.fill("#password", self.credentials.password)
-            await self.page.eval_on_selector(
-                "#rememberMeOptIn-checkbox", "el => el.click()"
-            )
+            try:
+                await self.page.eval_on_selector(
+                    "#rememberMeOptIn-checkbox", "el => el.click()", strict=False
+                )
+            except Exception as e:
+                logger.warning(f"Failed to click remember me checkbox: {e}")
+                pass
+
             await self.page.click('button[type="submit"]')
 
             # Wait for login to complete
@@ -504,7 +495,7 @@ class LinkedInExtractor:
                 return profile_data
 
             # Step 1: Login
-            # await self.browser.login()
+            await self.browser.login()
 
             # Step 2: Navigate to profile
             await self.browser.navigate_to_profile(prepared_url)
