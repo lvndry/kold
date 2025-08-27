@@ -181,6 +181,29 @@ To overcome these limitations and provide a better user experience, we're planni
                        └─────────────────┘
 ```
 
+#### 🔄 Alternative Approaches
+
+We're also exploring alternative technical approaches to overcome LinkedIn's automation limitations:
+
+**Option 1: Chrome Extension (Current Focus)**
+- Direct browser integration
+- User-provided credentials
+- Real-time profile access
+
+**Option 2: Enhanced Backend Scraping**
+- Integrate with [linkedin_scraper](https://github.com/joeyism/linkedin_scraper) library
+- Leverage existing open-source solution
+- Benefits:
+  - Mature, well-maintained library
+  - Supports Person, Company, and Job scraping
+  - Handles authentication and session management
+  - Extensive community support and contributions
+  - Built-in rate limiting and error handling
+- Considerations:
+  - Still subject to LinkedIn's anti-automation measures
+  - Requires careful implementation to avoid detection
+  - May need additional proxy/rotation strategies
+
 ### 🚀 Development Roadmap
 
 #### Phase 1: Foundation (Weeks 1-2)
@@ -199,6 +222,11 @@ To overcome these limitations and provide a better user experience, we're planni
   - Parse LinkedIn profile information
   - Extract name, company, experience, skills
   - Handle dynamic content loading
+  - **Alternative: Integrate [linkedin_scraper](https://github.com/joeyism/linkedin_scraper)**
+    - Leverage mature scraping library with 3.3k+ stars
+    - Support for Person, Company, and Job data extraction
+    - Built-in authentication and session management
+    - Community-tested reliability and maintenance
 
 - [ ] **Message Generation**
   - Integrate with existing Mistral AI backend
