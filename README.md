@@ -12,6 +12,10 @@ Kold is an intelligent application that generates personalized cold messages for
   - Cold Introduction
   - Hiring Messages (coming soon)
   - Job Seeking Messages (coming soon)
+  - Partnership Proposals (coming soon)
+  - Sales Outreach (coming soon)
+  - Event Invitations (coming soon)
+  - Mentorship Requests (coming soon)
 - **🎨 Modern UI**: Beautiful, responsive interface built with Next.js
 - **⚡ Fast API**: High-performance backend with FastAPI
 - **🔒 Secure**: Handles LinkedIn credentials securely
@@ -37,13 +41,13 @@ Kold is an intelligent application that generates personalized cold messages for
    ```bash
    cd apps/backend
    uv venv
-   source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+   source .venv/bin/activate
    uv pip install -e .
    ```
 
 3. **Set up the frontend**
    ```bash
-   cd ../frontend
+   cd apps/frontend
    bun install
    ```
 
@@ -68,7 +72,7 @@ Kold is an intelligent application that generates personalized cold messages for
    **Backend:**
    ```bash
    cd apps/backend
-   uvicorn main:app --reload --port 8000
+  uv run main.py
    ```
 
    **Frontend:**
@@ -135,81 +139,6 @@ Kold is built as a monorepo with two main applications:
 - `GET /kold/ping` - Health check
 - `POST /kold/auth/authenticate` - Authentication
 
-## 🛠️ Development
-
-### Backend Development
-
-```bash
-cd apps/backend
-
-# Create virtual environment and install dependencies
-uv venv
-source .venv/bin/activate  # On Windows: .venv\Scripts\activate
-uv pip install -e .
-
-# Run tests
-uv run pytest
-
-# Format code
-uv run black src/
-uv run ruff check src/
-
-# Run linting
-uv run ruff check src/
-uv run mypy src/
-```
-
-### Frontend Development
-
-```bash
-cd apps/frontend
-
-# Install dependencies
-bun install
-
-# Run development server
-bun dev
-
-# Build for production
-bun run build
-
-# Run linting
-bun run lint
-```
-
-## 🧪 Testing
-
-```bash
-# Backend tests
-cd apps/backend
-uv run pytest
-
-# Frontend tests (when implemented)
-cd apps/frontend
-bun test
-```
-
-## 📦 Deployment
-
-### Backend Deployment
-
-The backend includes a `Dockerfile` and `render.yaml` for easy deployment:
-
-```bash
-# Build Docker image
-docker build -t kold-backend .
-
-# Run container
-docker run -p 8000:8000 kold-backend
-```
-
-### Frontend Deployment
-
-```bash
-cd apps/frontend
-bun run build
-bun run start
-```
 
 ## 🗺️ Roadmap
 
@@ -292,6 +221,15 @@ To overcome these limitations and provide a better user experience, we're planni
   - Pre-built templates for common scenarios
   - Custom template creation
   - Template sharing capabilities
+
+- [ ] **Enhanced Message Types**
+  - **Partnership Proposals**: For business collaborations, joint ventures, and strategic alliances
+  - **Sales Outreach**: Product demos, service offerings, and B2B sales
+  - **Event Invitations**: Conference invites, networking events, and webinars
+  - **Mentorship Requests**: Career guidance, skill development, and professional advice
+  - **Investor Outreach**: Funding requests, pitch meetings, and investment opportunities
+  - **Content Collaboration**: Guest posting, podcast appearances, and co-creation
+  - **Speaking Opportunities**: Conference presentations, workshops, and panel discussions
 
 - [ ] **Analytics & Insights**
   - Track message effectiveness
