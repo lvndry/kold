@@ -309,19 +309,6 @@ To overcome these limitations and provide a better user experience, we're planni
   - Create promotional materials
   - Submit for review
 
-### 🔄 Migration Strategy
-
-#### For Existing Users
-- **Gradual Transition**: Maintain current web app during extension development
-- **Data Migration**: Export/import user preferences and templates
-- **Feature Parity**: Ensure all current features work in extension
-- **Documentation**: Provide migration guides and tutorials
-
-#### For New Users
-- **Extension-First**: Direct new users to Chrome extension
-- **Web App Fallback**: Keep web app for non-Chrome users
-- **Cross-Platform**: Consider Firefox/Safari extensions later
-
 ### 🎯 Success Metrics
 
 - **User Adoption**: 1000+ Chrome Web Store installs in first month
@@ -372,6 +359,7 @@ This tool is for educational and professional networking purposes only. Please:
 - [Playwright](https://playwright.dev/) for browser automation
 - [FastAPI](https://fastapi.tiangolo.com/) for the backend framework
 - [Next.js](https://nextjs.org/) for the frontend framework
+- [Once UI System](https://once-ui.com/) for the beautiful design system
 
 ---
 
