@@ -46,6 +46,7 @@ export async function POST(request: NextRequest) {
         profile_url: body.profile_url,
         type: body.type,
       }),
+      signal: AbortSignal.timeout(5 * 60 * 1000), // 5 minutes timeout
     });
 
     if (!response.ok) {

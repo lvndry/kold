@@ -7,64 +7,70 @@ from urllib.parse import parse_qs, urlencode, urlparse, urlunparse
 import litellm
 import pdfplumber
 from loguru import logger
-from playwright.async_api import Browser, BrowserContext, Page, async_playwright
+from playwright.async_api import (
+    Browser,
+    BrowserContext,
+    Page,
+    ViewportSize,
+    async_playwright,
+)
 from pydantic import BaseModel
 
 from src.exceptions import LinkedInLoginError, OCRExtractionError, PDFDownloadError
 
 logger.add("logs/manual_extractor.log", rotation="1 day", retention="7 days")
 
-# Comprehensive list of user agents for different browsers and operating systems
 USER_AGENTS = [
-    # Chrome on Windows
+    # Chrome on Windows (most common)
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36",
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/118.0.0.0 Safari/537.36",
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/117.0.0.0 Safari/537.36",
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36",
     # Chrome on macOS
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36",
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_14_6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/118.0.0.0 Safari/537.36",
-    # Chrome on Linux
-    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36",
-    "Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:120.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
     # Firefox on Windows
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:121.0) Gecko/20100101 Firefox/121.0",
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:120.0) Gecko/20100101 Firefox/120.0",
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:119.0) Gecko/20100101 Firefox/119.0",
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:118.0) Gecko/20100101 Firefox/118.0",
-    # Firefox on macOS
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:120.0) Gecko/20100101 Firefox/120.0",
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:119.0) Gecko/20100101 Firefox/119.0",
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.14; rv:120.0) Gecko/20100101 Firefox/120.0",
-    # Firefox on Linux
-    "Mozilla/5.0 (X11; Linux x86_64; rv:120.0) Gecko/20100101 Firefox/120.0",
-    "Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:120.0) Gecko/20100101 Firefox/120.0",
-    "Mozilla/5.0 (X11; Fedora; Linux x86_64; rv:120.0) Gecko/20100101 Firefox/120.0",
     # Safari on macOS
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.2 Safari/605.1.15",
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Safari/605.1.15",
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15",
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.6 Safari/605.1.15",
-    # Safari on iOS
-    "Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Mobile/15E148 Safari/604.1",
-    "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
-    "Mozilla/5.0 (iPad; CPU OS 17_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Mobile/15E148 Safari/604.1",
     # Edge on Windows
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36 Edg/120.0.0.0",
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36 Edg/119.0.0.0",
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/118.0.0.0 Safari/537.36 Edg/118.0.0.0",
-    # Edge on macOS
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36 Edg/120.0.0.0",
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36 Edg/119.0.0.0",
-    # Chrome on Android
-    "Mozilla/5.0 (Linux; Android 14; SM-G991B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
-    "Mozilla/5.0 (Linux; Android 13; SM-G998B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
-    "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
-    # Samsung Internet
-    "Mozilla/5.0 (Linux; Android 14; SM-G991B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/23.0 Chrome/115.0.0.0 Mobile Safari/537.36",
-    "Mozilla/5.0 (Linux; Android 13; SM-G998B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/22.0 Chrome/111.0.0.0 Mobile Safari/537.36",
 ]
+
+SCREEN_RESOLUTIONS: list[ViewportSize] = [
+    {"width": 1920, "height": 1080},
+    {"width": 1366, "height": 768},
+    {"width": 1536, "height": 864},
+    {"width": 1440, "height": 900},
+    {"width": 1600, "height": 900},
+    {"width": 2560, "height": 1440},
+    {"width": 1280, "height": 720},
+]
+
+# Common timezones
+TIMEZONES = [
+    "America/New_York",
+    "America/Chicago",
+    "America/Denver",
+    "America/Los_Angeles",
+    "Europe/London",
+    "Europe/Paris",
+    "Europe/Berlin",
+    "Asia/Tokyo",
+    "Asia/Shanghai",
+    "Australia/Sydney",
+]
+
+
+def get_random_viewport() -> ViewportSize:
+    """Get a random viewport size."""
+    return random.choice(SCREEN_RESOLUTIONS)
+
+
+def get_random_timezone() -> str:
+    """Get a random timezone."""
+    return random.choice(TIMEZONES)
 
 
 def get_random_user_agent() -> str:
@@ -105,7 +111,7 @@ class LinkedInExtractorConfig(BaseModel):
     download_path: str = "./downloads"
     headless: bool = False
     timeout: int = 50000
-    wait_after_login: int = 3000
+    wait_after_login: int = 1000
 
 
 class LinkedInBrowser:
@@ -133,24 +139,127 @@ class LinkedInBrowser:
             playwright = await async_playwright().start()
             self.browser = await playwright.chromium.launch(
                 headless=self.config.headless,
-                slow_mo=1000,
+                slow_mo=random.randint(50, 200),
                 args=[
                     "--no-sandbox",
                     "--disable-blink-features=AutomationControlled",
                     "--disable-dev-shm-usage",
+                    "--disable-web-security",
+                    "--disable-features=TranslateUI",
+                    "--disable-extensions",
+                    "--disable-plugins",
+                    "--disable-images",
+                    "--disable-javascript-harmony-shipping",
+                    "--disable-background-timer-throttling",
+                    "--disable-backgrounding-occluded-windows",
+                    "--disable-renderer-backgrounding",
+                    "--disable-field-trial-config",
+                    "--disable-back-forward-cache",
+                    "--disable-ipc-flooding-protection",
+                    "--password-store=basic",
+                    "--use-mock-keychain",
+                    "--no-default-browser-check",
+                    "--no-first-run",
+                    "--disable-default-apps",
+                    "--disable-popup-blocking",
+                    "--disable-prompt-on-repost",
+                    "--disable-hang-monitor",
+                    "--disable-sync",
+                    "--disable-background-networking",
+                    "--metrics-recording-only",
+                    "--no-report-upload",
+                    "--enable-automation=false",
+                    "--exclude-switches=enable-automation",
+                    "--disable-client-side-phishing-detection",
                 ],
             )
 
             self.context = await self.browser.new_context(
                 user_agent=get_random_user_agent(),
-                viewport={"width": 1920, "height": 1080},
+                viewport=get_random_viewport(),
                 locale="en-US",
+                timezone_id=get_random_timezone(),
                 java_script_enabled=True,
                 ignore_https_errors=True,
                 accept_downloads=True,
+                permissions=["geolocation"],
+                color_scheme=random.choice(["light", "dark"]),
+                extra_http_headers={
+                    # "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
+                    # "Accept-Language": "en-US,en;q=0.9",
+                    # "Accept-Encoding": "gzip, deflate, br",
+                    # "DNT": "1",
+                    # "Connection": "keep-alive",
+                    # "Upgrade-Insecure-Requests": "1",
+                    # "Sec-Fetch-Dest": "document",
+                    # "Sec-Fetch-Mode": "navigate",
+                    # "Sec-Fetch-Site": "none",
+                    # "Sec-Fetch-User": "?1",
+                    # "Cache-Control": "max-age=0",
+                },
             )
 
+            # Add stealth scripts
+            # await self.context.add_init_script("""
+            #    // Remove webdriver property
+            #    Object.defineProperty(navigator, 'webdriver', {
+            #        get: () => false,
+            #    });
+            #
+            #    // Mock chrome object
+            #    window.chrome = {
+            #        runtime: {},
+            #        loadTimes: function() {},
+            #        csi: function() {},
+            #        app: {}
+            #    };
+            #
+            #    // Mock plugins
+            #    Object.defineProperty(navigator, 'plugins', {
+            #        get: () => [1, 2, 3, 4, 5],
+            #    });
+            #
+            #    // Mock languages
+            #    Object.defineProperty(navigator, 'languages', {
+            #        get: () => ['en-US', 'en'],
+            #    });
+            #
+            #    // Mock permissions
+            #    const originalQuery = window.navigator.permissions.query;
+            #    window.navigator.permissions.query = (parameters) => (
+            #        parameters.name === 'notifications' ?
+            #            Promise.resolve({ state: Notification.permission }) :
+            #            originalQuery(parameters)
+            #    );
+            #
+            #    // Mock canvas fingerprinting
+            #    const getContext = HTMLCanvasElement.prototype.getContext;
+            #    HTMLCanvasElement.prototype.getContext = function(contextType) {
+            #        if (contextType === '2d') {
+            #            const context = getContext.apply(this, arguments);
+            #            const getImageData = context.getImageData;
+            #            context.getImageData = function() {
+            #                const imageData = getImageData.apply(this, arguments);
+            #                for (let i = 0; i < imageData.data.length; i += 4) {
+            #                    imageData.data[i] += Math.floor(Math.random() * 10) - 5;
+            #                    imageData.data[i + 1] += Math.floor(Math.random() * 10) - 5;
+            #                    imageData.data[i + 2] += Math.floor(Math.random() * 10) - 5;
+            #                }
+            #                return imageData;
+            #            };
+            #            return context;
+            #        }
+            #        return getContext.apply(this, arguments);
+            #    };
+            # """)
+
             self.page = await self.context.new_page()
+
+            # set hardware concurrency to 4
+            # await self.page.evaluate(
+            #     "() => { Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 4 }); }"
+            # )
+
             logger.info("Browser started successfully")
 
         except Exception as e:
@@ -300,9 +409,22 @@ class LinkedInBrowser:
 
             # Click More button to open dropdown, then Save to PDF
             async with self.page.expect_download() as download_info:
-                await self.click_more_button()
-                await asyncio.sleep(1)  # Wait for dropdown to open
-                await self.click_save_to_pdf()
+                max_retries = 3
+                retry_delay = 2
+
+                for attempt in range(max_retries):
+                    try:
+                        await self.click_more_button()
+                        await asyncio.sleep(1)  # Wait for dropdown to open
+                        await self.click_save_to_pdf()
+                        break
+                    except Exception as e:
+                        if attempt == max_retries - 1:
+                            raise e
+                        logger.warning(
+                            f"Attempt {attempt + 1} failed, retrying in {retry_delay}s: {e}"
+                        )
+                        await asyncio.sleep(retry_delay)
 
             download = await download_info.value
             await download.save_as(pdf_path)
